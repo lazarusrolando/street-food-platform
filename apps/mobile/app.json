@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Namma Saapadu",
+    "slug": "street-food-platform",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "in.nammasaapadu.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF7EC"
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Namma Saapadu to find food vendors near you."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "vendor-updates",
+          "color": "#D95324"
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "extra": {
+      "apiBaseUrl": "http://10.0.2.2:8000/api/v1",
+      "eas": {
+        "projectId": "df03c13b-65ef-47a6-a806-c06d3d2d02ad"
+      }
+    },
+    "owner": "lazarusrolando"
+  }
+}
