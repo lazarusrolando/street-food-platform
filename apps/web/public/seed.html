@@ -1,0 +1,27 @@
+<!doctype html>
+<html><body style="margin:0;background:#111;font:12px monospace;color:#eee">
+<div id="status">waiting…</div>
+<iframe id="f" src="/" style="width:1320px;height:2600px;border:0;background:#fff"></iframe>
+<script>
+const f = document.getElementById('f');
+const status = document.getElementById('status');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+f.onload = async () => {
+  const w = f.contentWindow;
+  const d = f.contentDocument;
+  await sleep(1200);
+  const inputs = [...d.querySelectorAll('.manual-location input')];
+  const setter = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set;
+  if (inputs.length >= 2) {
+    setter.call(inputs[0], '13.0358'); inputs[0].dispatchEvent(new w.Event('input', { bubbles: true }));
+    setter.call(inputs[1], '80.2676'); inputs[1].dispatchEvent(new w.Event('input', { bubbles: true }));
+    await sleep(200);
+    const go = [...d.querySelectorAll('.manual-location button')].find((b) => /Use this spot/i.test(b.textContent));
+    if (go) go.click();
+    await sleep(3500);
+  }
+  const cards = d.querySelectorAll('.vendor-card').length;
+  status.textContent = 'cards=' + cards;
+};
+</script>
+</body></html>

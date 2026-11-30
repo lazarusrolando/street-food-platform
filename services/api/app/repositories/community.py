@@ -24,9 +24,12 @@ def replace_schedule(connection: Connection, vendor_id: uuid.UUID, entries: list
     connection.execute("DELETE FROM vendor_schedules WHERE vendor_id = %s", (vendor_id,))
     connection.execute(
         """
-        DELETE FROM vendor_locations l
-        WHERE l.vendor_id = %s AND l.location_type = 'scheduled'
-          AND NOT EXISTS (SELECT 1 FROM vendor_schedules s WHERE s.location_id = l.id)
+        DELETE FROM vendor_locations
+        WHERE vendor_id = %s AND location_type = 'scheduled'
+          AND NOT EXISTS (
+              SELECT 1 FROM vendor_schedules s
+              WHERE s.location_id = vendor_locations.id
+          )
         """,
         (vendor_id,),
     )

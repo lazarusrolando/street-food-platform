@@ -1,0 +1,25 @@
+# Ignore everything except mobile app
+apps/admin/
+apps/web/
+services/
+docs/
+scripts/
+infrastructure/
+tools/
+*.db
+*.db-*
+*.log
+*.err.log
+*.png
+*.md
+.env*
+*.py
+.git/
+android/
+.gradle/
+.expo/
+dist/
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

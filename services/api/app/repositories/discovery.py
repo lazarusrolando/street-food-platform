@@ -1,5 +1,6 @@
 ﻿import uuid
 from decimal import Decimal
+from typing import Optional
 
 from sqlite3 import Connection
 
@@ -9,7 +10,8 @@ def list_menu(connection: Connection, vendor_id: uuid.UUID) -> list[dict]:
         """
         SELECT i.id, i.vendor_id, i.category_id, c.name AS category_name,
                i.name, i.description, i.price, i.currency, i.is_vegetarian,
-               i.spice_level, i.is_available, i.updated_at
+               i.spice_level, i.prep_time_minutes, i.serving_size,
+               i.is_house_special, i.is_available, i.updated_at
         FROM menu_items i
         LEFT JOIN menu_categories c ON c.id = i.category_id AND c.is_active = TRUE
         JOIN vendors v ON v.id = i.vendor_id AND v.is_active = TRUE
@@ -43,15 +45,18 @@ def create_menu_item(connection: Connection, vendor_id: uuid.UUID, fields: dict)
         """
         INSERT INTO menu_items
             (id, vendor_id, category_id, name, description, price, currency,
-             is_vegetarian, spice_level, is_available)
-        SELECT %s, v.id, %s, %s, %s, %s, v.currency, %s, %s, %s
+             is_vegetarian, spice_level, prep_time_minutes, serving_size,
+             is_house_special, is_available)
+        SELECT %s, v.id, %s, %s, %s, %s, v.currency, %s, %s, %s, %s, %s, %s
         FROM vendors v WHERE v.id = %s AND v.is_active = TRUE
         RETURNING id, vendor_id, category_id, name, description, price, currency,
-                  is_vegetarian, spice_level, is_available, updated_at
+                  is_vegetarian, spice_level, prep_time_minutes, serving_size,
+                  is_house_special, is_available, updated_at
         """,
         (
             uuid.uuid4(), fields["category_id"], fields["name"], fields["description"],
             fields["price"], fields["is_vegetarian"], fields["spice_level"],
+            fields["prep_time_minutes"], fields["serving_size"], fields["is_house_special"],
             fields["is_available"], vendor_id,
         ),
     ).fetchone()
@@ -62,7 +67,8 @@ def get_menu_item(connection: Connection, vendor_id: uuid.UUID, item_id: uuid.UU
         """
         SELECT i.id, i.vendor_id, i.category_id, c.name AS category_name,
                i.name, i.description, i.price, i.currency, i.is_vegetarian,
-               i.spice_level, i.is_available, i.updated_at
+               i.spice_level, i.prep_time_minutes, i.serving_size,
+               i.is_house_special, i.is_available, i.updated_at
         FROM menu_items i
         LEFT JOIN menu_categories c ON c.id = i.category_id AND c.is_active = TRUE
         JOIN vendors v ON v.id = i.vendor_id AND v.is_active = TRUE
@@ -75,7 +81,10 @@ def get_menu_item(connection: Connection, vendor_id: uuid.UUID, item_id: uuid.UU
 def update_menu_item(connection: Connection, vendor_id: uuid.UUID, item_id: uuid.UUID, fields: dict) -> dict | None:
     if not fields:
         return get_menu_item(connection, vendor_id, item_id)
-    allowed = {"category_id", "name", "description", "price", "is_vegetarian", "spice_level", "is_available"}
+    allowed = {
+        "category_id", "name", "description", "price", "is_vegetarian", "spice_level",
+        "prep_time_minutes", "serving_size", "is_house_special", "is_available",
+    }
     if not fields.keys() <= allowed:
         raise ValueError("Unsupported menu item fields")
     assignments = ", ".join(f"{column} = %s" for column in fields)
@@ -220,7 +229,8 @@ def search(
         """
         SELECT 'vendor' AS result_type, v.id AS vendor_id, v.name AS vendor_name,
                v.vendor_type, v.verification_level, COALESCE(s.status, 'location_unknown') AS status,
-               loc.latitude, loc.longitude, loc.location_type, loc.recorded_at AS location_updated_at,
+               loc.latitude, loc.longitude, loc.location_type, loc.label AS location_label,
+               loc.recorded_at AS location_updated_at,
                NULL AS menu_item_id, NULL AS menu_item_name, NULL AS price, v.currency
         FROM vendors v LEFT JOIN vendor_status s ON s.vendor_id = v.id
         LEFT JOIN vendor_locations loc ON loc.id = (
@@ -237,7 +247,7 @@ def search(
         UNION ALL
         SELECT 'food', v.id, v.name, v.vendor_type, v.verification_level,
                COALESCE(s.status, 'location_unknown'), loc.latitude, loc.longitude, loc.location_type,
-               loc.recorded_at, i.id, i.name, i.price, i.currency
+               loc.label, loc.recorded_at, i.id, i.name, i.price, i.currency
         FROM menu_items i JOIN vendors v ON v.id = i.vendor_id AND v.is_active = TRUE
         LEFT JOIN vendor_status s ON s.vendor_id = v.id
         LEFT JOIN vendor_locations loc ON loc.id = (
@@ -267,3 +277,68 @@ def search(
     results.sort(key=lambda item: (-item["rank"], item["distance_meters"] is None,
                                    item["distance_meters"] or float("inf"), item["vendor_name"].casefold()))
     return results[:limit]
+
+
+def get_hot_now(
+    connection: Connection,
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None,
+    radius_meters: int = 5000,
+    limit: int = 20,
+) -> list[dict]:
+    """
+    Get trending dishes from the latest snapshot.
+    Uses the materialized view `latest_dish_trending` which is updated by a background worker.
+    """
+    from app.repositories.locations import _distance_meters
+
+    # Build WHERE clause for location filtering
+    location_where = ""
+    params = []
+    if latitude is not None and longitude is not None:
+        # Bounding box filter (approximate, then exact distance in Python)
+        lat_delta = radius_meters / 111000.0
+        lon_delta = radius_meters / (111000.0 * max(0.1, abs(latitude)))
+        location_where = "WHERE dts.latitude BETWEEN %s AND %s AND dts.longitude BETWEEN %s AND %s"
+        params = [latitude - lat_delta, latitude + lat_delta, longitude - lon_delta, longitude + lon_delta]
+
+    query = f"""
+        SELECT
+            dts.vendor_id,
+            dts.menu_item_id,
+            dts.vendor_name,
+            dts.vendor_type,
+            dts.item_name,
+            dts.item_price,
+            dts.item_currency,
+            dts.item_is_vegetarian,
+            dts.item_spice_level,
+            dts.item_prep_time_minutes,
+            dts.order_count_30m,
+            dts.order_count_2h,
+            dts.latitude,
+            dts.longitude,
+            dts.location_type,
+            dts.location_label,
+            dts.snapshot_at
+        FROM latest_dish_trending dts
+        {location_where}
+        ORDER BY dts.order_count_30m DESC, dts.order_count_2h DESC, dts.snapshot_at DESC
+        LIMIT %s
+    """
+    params.append(limit)
+    rows = connection.execute(query, tuple(params)).fetchall()
+
+    results = []
+    for row in rows:
+        item = dict(row)
+        item["distance_meters"] = (
+            _distance_meters(latitude, longitude, item["latitude"], item["longitude"])
+            if latitude is not None and item["latitude"] is not None else None
+        )
+        results.append(item)
+
+    # Sort by distance if location provided, otherwise by trending score
+    if latitude is not None:
+        results.sort(key=lambda x: (x["distance_meters"] is None, x["distance_meters"] or float("inf")))
+    return results

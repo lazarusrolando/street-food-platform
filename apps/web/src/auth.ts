@@ -1,4 +1,5 @@
-const API = (import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
+import { API_BASE_URL } from "./apiBaseUrl";
+const API = API_BASE_URL;
 const SESSION_KEY = "namma-saapadu-session";
 
 export type AuthUser = { id: string; email: string | null; display_name: string; preferred_language: string; platform_role: string };

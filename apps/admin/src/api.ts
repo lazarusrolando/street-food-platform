@@ -1,6 +1,8 @@
 import axios from "axios";
 
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1", timeout: 15_000 });
+const hostname = typeof window === "undefined" ? "localhost" : window.location.hostname || "localhost";
+const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${hostname}:8000/api/v1`;
+export const api = axios.create({ baseURL: apiBaseUrl, timeout: 15_000 });
 api.interceptors.request.use((config) => {
   const token = sessionStorage.getItem("admin_access_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;

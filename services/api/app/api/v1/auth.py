@@ -101,7 +101,7 @@ def register(
     try:
         with db.transaction():
             user = create_user(
-                db, uuid.uuid4(), str(payload.email), payload.display_name, password_hash
+                db, uuid.uuid4(), str(payload.email), payload.display_name, password_hash, payload.platform_role
             )
             tokens, _ = _issue_refresh_session(db, user["id"])
     except IntegrityError as exc:

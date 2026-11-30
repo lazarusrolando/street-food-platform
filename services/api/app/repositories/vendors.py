@@ -91,3 +91,22 @@ def update_vendor(
     )
     return get_vendor(connection, vendor_id)
 
+def update_delivery_settings(db, vendor_id, fields):
+    """Update vendor ordering options using parameterized SQL."""
+    return db.execute(
+        """
+        UPDATE vendors
+        SET delivery_enabled = %s,
+            delivery_fee = %s,
+            delivery_radius_m = %s,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = %s
+        RETURNING *
+        """,
+        (
+            fields["delivery_enabled"],
+            fields["delivery_fee"],
+            fields["delivery_radius_m"],
+            vendor_id,
+        ),
+    ).fetchone()

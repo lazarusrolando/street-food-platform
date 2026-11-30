@@ -3,7 +3,7 @@ import re
 import sqlite3
 import uuid
 from collections.abc import Generator, Sequence
-from datetime import datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -58,6 +58,8 @@ def _sqlite_parameters(parameters: Sequence[Any]) -> tuple[Any, ...]:
         if isinstance(value, uuid.UUID):
             return str(value)
         if isinstance(value, datetime):
+            return value.isoformat()
+        if isinstance(value, (date, time)):
             return value.isoformat()
         if isinstance(value, Decimal):
             return float(value)

@@ -12,14 +12,15 @@ def create_user(
     email: str,
     display_name: str,
     password_hash: str,
+    platform_role: str = "user",
 ) -> dict:
     return connection.execute(
         f"""
         INSERT INTO users (id, email, display_name, password_hash, platform_role, is_active)
-        VALUES (%s, %s, %s, %s, 'user', TRUE)
+        VALUES (%s, %s, %s, %s, %s, TRUE)
         RETURNING {USER_COLUMNS}
         """,
-        (user_id, email, display_name, password_hash),
+        (user_id, email, display_name, password_hash, platform_role),
     ).fetchone()
 
 

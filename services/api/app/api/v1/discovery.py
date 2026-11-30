@@ -19,12 +19,13 @@ from app.schemas.discovery import (
     ReviewCreate,
     ReviewResponse,
     SearchResult,
+    TrendingDishResponse,
     VendorRatingResponse,
 )
 from app.schemas.locations import VendorAvailability
 from app.schemas.vendors import VendorType
 
-router = APIRouter(tags=["discovery"])
+router = APIRouter(prefix="/discovery", tags=["discovery"])
 
 
 def _not_found(kind: str = "VENDOR") -> HTTPException:
@@ -218,4 +219,20 @@ def search(
         max_price, vendor_type, availability,
     )
     return [SearchResult.model_validate(row) for row in rows]
+
+
+@router.get("/hot-now", response_model=list[TrendingDishResponse])
+def hot_now(
+    request: Request,
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    radius_meters: int = Query(default=5000, ge=100, le=20000),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Connection = Depends(get_db),
+) -> list[TrendingDishResponse]:
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_LOCATION", "message": "Latitude and longitude must be provided together"})
+    enforce_rate_limit(request, "hot-now", limit=60, window_seconds=60)
+    rows = repository.get_hot_now(db, latitude, longitude, radius_meters, limit)
+    return [TrendingDishResponse.model_validate(row) for row in rows]
 

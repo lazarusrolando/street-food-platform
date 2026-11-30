@@ -43,6 +43,7 @@ def get_latest_location(connection: Connection, vendor_id: uuid.UUID, stale_minu
         SELECT vl.latitude, vl.longitude, vl.location_type, vl.accuracy_m, vl.label,
                vl.recorded_at, vl.expires_at,
                CASE WHEN vl.location_type = 'fixed' THEN 'fixed'
+                    WHEN vl.location_type = 'scheduled' THEN 'scheduled'
                     WHEN vl.is_active = FALSE OR datetime(vl.expires_at) <= CURRENT_TIMESTAMP
                       OR datetime(vl.recorded_at) < datetime('now', '-' || %s || ' minutes')
                     THEN 'stale' ELSE 'live' END AS freshness
@@ -90,11 +91,12 @@ def nearby_vendors(connection: Connection, latitude: float, longitude: float, ra
         SELECT v.id, v.name, v.slug, v.vendor_type, v.verification_level,
                COALESCE(vs.status, 'location_unknown') AS status,
                vl.latitude, vl.longitude, vl.location_type, vl.accuracy_m,
+               vl.label AS location_label,
                vl.recorded_at AS location_updated_at
         FROM vendors v JOIN vendor_locations vl ON vl.vendor_id = v.id AND vl.is_active = TRUE
         LEFT JOIN vendor_status vs ON vs.vendor_id = v.id
         WHERE v.is_active = TRUE
-          AND (vl.location_type = 'fixed' OR
+          AND (vl.location_type IN ('fixed', 'scheduled') OR
               (vl.location_type = 'live' AND datetime(vl.expires_at) > CURRENT_TIMESTAMP
                AND datetime(vl.recorded_at) >= datetime('now', '-' || %s || ' minutes')))
           AND vl.latitude BETWEEN %s AND %s AND vl.longitude BETWEEN %s AND %s
@@ -112,5 +114,5 @@ def nearby_vendors(connection: Connection, latitude: float, longitude: float, ra
         if vendor_id in nearest:
             continue
         nearest[vendor_id] = {**dict(row), "distance_meters": distance,
-                              "location_freshness": "live" if row["location_type"] == "live" else "fixed"}
+                              "location_freshness": row["location_type"]}
     return sorted(nearest.values(), key=lambda item: (item["distance_meters"], item["id"]))[:limit]

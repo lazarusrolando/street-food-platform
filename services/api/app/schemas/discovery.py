@@ -26,6 +26,9 @@ class MenuItemCreate(BaseModel):
     price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     is_vegetarian: bool | None = None
     spice_level: int | None = Field(default=None, ge=0, le=5)
+    prep_time_minutes: int = Field(default=10, ge=1, le=240)
+    serving_size: str | None = Field(default=None, max_length=80)
+    is_house_special: bool = False
     is_available: bool = True
 
     @field_validator("name")
@@ -49,6 +52,9 @@ class MenuItemUpdate(BaseModel):
     price: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     is_vegetarian: bool | None = None
     spice_level: int | None = Field(default=None, ge=0, le=5)
+    prep_time_minutes: int | None = Field(default=None, ge=1, le=240)
+    serving_size: str | None = Field(default=None, max_length=80)
+    is_house_special: bool | None = None
     is_available: bool | None = None
 
     @model_validator(mode="after")
@@ -78,6 +84,9 @@ class MenuItemResponse(BaseModel):
     currency: str
     is_vegetarian: bool | None
     spice_level: int | None
+    prep_time_minutes: int
+    serving_size: str | None
+    is_house_special: bool
     is_available: bool
     updated_at: datetime
 
@@ -135,6 +144,7 @@ class SearchResult(BaseModel):
     latitude: float | None = None
     longitude: float | None = None
     location_type: Literal["fixed", "live"] | None = None
+    location_label: str | None = None
     location_updated_at: datetime | None = None
     menu_item_id: UUID | None = None
     menu_item_name: str | None = None
@@ -145,4 +155,25 @@ class SearchResult(BaseModel):
 class FavoriteResponse(BaseModel):
     vendor_id: UUID
     created_at: datetime
+
+
+class TrendingDishResponse(BaseModel):
+    vendor_id: UUID
+    vendor_name: str
+    vendor_type: str
+    menu_item_id: UUID
+    item_name: str
+    item_price: Decimal
+    item_currency: str
+    item_is_vegetarian: bool | None
+    item_spice_level: int | None
+    item_prep_time_minutes: int
+    order_count_30m: int
+    order_count_2h: int
+    latitude: float | None
+    longitude: float | None
+    location_type: Literal["fixed", "live"] | None
+    location_label: str | None
+    distance_meters: float | None = None
+    snapshot_at: datetime
 

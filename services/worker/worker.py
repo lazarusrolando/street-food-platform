@@ -8,8 +8,6 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from redis import Redis
-
 QUEUE_KEY = "streetfood:notification-outbox"
 EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
 MAX_ATTEMPTS = 3
@@ -132,12 +130,10 @@ def database_file_path() -> str:
 
 def run() -> None:
     database_path = database_file_path()
-    redis = Redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
     logger.info("notification worker started (sqlite: %s)", database_path)
     while True:
         try:
-            item = redis.brpop(QUEUE_KEY, timeout=10)
-            notification_ids = [uuid.UUID(item[1])] if item else pending_notification_ids(database_path)
+            notification_ids = pending_notification_ids(database_path)
             for notification_id in notification_ids:
                 dispatch_notification(database_path, notification_id)
         except Exception as exc:

@@ -15,6 +15,7 @@ __pycache__/
 .android-user/
 .g/
 .gradle-cache/
+.gradle-user/
 apps/mobile/.android-sdk-download/
 node_modules/
 .expo/

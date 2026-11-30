@@ -7,6 +7,7 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     display_name: str = Field(min_length=1, max_length=120)
     password: str = Field(min_length=12, max_length=128)
+    platform_role: str = Field(default="user", pattern="^(?:user|moderator|admin)$")
 
     @field_validator("email")
     @classmethod

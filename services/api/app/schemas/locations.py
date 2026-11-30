@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-LocationType = Literal["fixed", "live"]
+LocationType = Literal["fixed", "scheduled", "live"]
 VendorAvailability = Literal["open", "closed", "temporarily_closed", "sold_out"]
 
 
@@ -26,7 +26,7 @@ class LocationResponse(BaseModel):
     location_type: LocationType
     accuracy_m: int | None
     label: str | None
-    freshness: Literal["live", "fixed", "stale"]
+    freshness: Literal["live", "fixed", "scheduled", "stale"]
     recorded_at: datetime
     expires_at: datetime | None
 
@@ -42,7 +42,8 @@ class NearbyVendor(BaseModel):
     latitude: float
     longitude: float
     location_type: LocationType
-    location_freshness: Literal["live", "fixed"]
+    location_freshness: Literal["live", "fixed", "scheduled"]
+    location_label: str | None = None
     accuracy_m: int | None
     location_updated_at: datetime
 

@@ -1,0 +1,49 @@
+{
+  "id": "f79bc668-4ffa-48ea-9691-a4b70fe69c95",
+  "status": "ERRORED",
+  "platform": "ANDROID",
+  "error": {
+    "errorCode": "UNKNOWN_ERROR",
+    "message": "Unknown error. See logs of the Install dependencies build phase for more information."
+  },
+  "artifacts": {},
+  "fingerprint": {
+    "id": "01a0e3d1-2366-75f9-ba16-c03966d1db3a",
+    "hash": "9c8bf4370055d70a71b30a9f257a31621f720088"
+  },
+  "initiatingActor": {
+    "id": "349dc1e7-ce91-4b7d-b64b-5e49abcfdb9a",
+    "displayName": "lazarusrolando"
+  },
+  "logFiles": [
+    "https://storage.googleapis.com/eas-workflows-production/logs/df03c13b-65ef-47a6-a806-c06d3d2d02ad/f79bc668-4ffa-48ea-9691-a4b70fe69c95/2026-09-27T17%3A02%3A11Z-8cc41214-d966-4f1e-8e47-4fbf581c2786.txt?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=www-production%40exponentjs.iam.gserviceaccount.com%2F20260927%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20260927T171027Z&X-Goog-Expires=900&X-Goog-SignedHeaders=host&X-Goog-Signature=871f880f3db770bdc7594268f919dabdbe655e12b31f1ed630101ffa4fe83e6f70db1eef3b608df00ab0115a5f444a3eb4fe9cadf11bd2925d421ded56a6356bc58719e43dba345c6ba14be57e655e488b30e362c6f47ec03f7313f034a9dc68fdc9ccb9a03bcc1648d8d95d2bb44e6ed37c7102404df9857e7e88829989b7afb2670797ed0bdba0d61d3860893f0ed7a4faa856e4f236c58414952ee2055e1d152bc78c20e2c7550498c5eaad83f84dda5521de2aad5010e2ff086809a4d3fa889cfdcf73b31e59abf705fec5087482a2627375a457f7cebbc04da11d5947726156445ad96db064c4f0d7275b1d73009613041889e32f1e2e3607bb0fa054c9"
+  ],
+  "app": {
+    "id": "df03c13b-65ef-47a6-a806-c06d3d2d02ad",
+    "name": "street-food-platform",
+    "slug": "street-food-platform",
+    "ownerAccount": {
+      "id": "d540625b-f84f-4874-a245-f0cf1c84434f",
+      "name": "lazarusrolando"
+    }
+  },
+  "distribution": "INTERNAL",
+  "buildProfile": "apk",
+  "appIdentifier": "in.nammasaapadu.app",
+  "sdkVersion": "57.0.0",
+  "appVersion": "0.1.0",
+  "appBuildVersion": "1",
+  "gitCommitHash": "34267ac59e01dd12df217ab37ed183ebba651b64",
+  "gitCommitMessage": "Initial commit: street food platform\n\nFastAPI + SQLite backend, Expo Android app, React web and admin consoles,\nnotification worker, and docs. Local development runs without Docker.\n\n🤖 Generated with Codebuff\nCo-Authored-By: Codebuff <noreply@codebuff.com>",
+  "priority": "NORMAL_PLUS",
+  "createdAt": "2026-09-27T17:02:09.200Z",
+  "updatedAt": "2026-09-27T17:02:26.826Z",
+  "completedAt": "2026-09-27T17:02:26.614Z",
+  "expirationDate": "2026-10-11T17:02:09.246Z",
+  "isForIosSimulator": false,
+  "metrics": {
+    "buildWaitTime": 1465,
+    "buildQueueTime": 5220,
+    "buildDuration": 10729
+  }
+}

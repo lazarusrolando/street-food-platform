@@ -5,13 +5,14 @@ export type Vendor = {
 };
 export type NearbyVendor = {
   id: string; name: string; slug: string; vendor_type: string; verification_level: string; status: string;
-  distance_meters: number; latitude: number; longitude: number; location_type: "fixed" | "live";
-  location_freshness: "live" | "fixed"; accuracy_m?: number | null; location_updated_at: string;
+  distance_meters: number; latitude: number; longitude: number; location_type: "fixed" | "scheduled" | "live";
+  location_freshness: "live" | "fixed"; location_label?: string | null; accuracy_m?: number | null; location_updated_at: string;
 };
 export type MenuItem = {
   id: string; vendor_id: string; category_id?: string | null; category_name?: string | null;
   name: string; description?: string | null; price: string | number; currency: string;
-  is_vegetarian?: boolean | null; spice_level?: number | null; is_available: boolean; updated_at: string;
+  is_vegetarian?: boolean | null; spice_level?: number | null; prep_time_minutes: number;
+  serving_size: string | null; is_house_special: boolean; is_available: boolean; updated_at: string;
 };
 export type Review = {
   id: string; vendor_id: string; user_id: string; display_name: string; food_rating: number;
@@ -21,7 +22,8 @@ export type Review = {
 export type SearchResult = {
   result_type: "vendor" | "food"; vendor_id: string; vendor_name: string; vendor_type: string;
   verification_level: string; status: string; distance_meters?: number | null; latitude?: number | null;
-  longitude?: number | null; location_type?: "fixed" | "live" | null; location_updated_at?: string | null;
+  longitude?: number | null; location_type?: "fixed" | "scheduled" | "live" | null; location_updated_at?: string | null;
+  location_label?: string | null;
   menu_item_id?: string | null; menu_item_name?: string | null; price?: string | number | null; currency: string;
 };
 export type User = { id: string; email: string; display_name: string; preferred_language: string; platform_role: "user" | "moderator" | "admin" };

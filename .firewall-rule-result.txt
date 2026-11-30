@@ -1,0 +1,1 @@
+﻿Firewall rule created for TCP 8000,5173,5174,8082 from LocalSubnet.

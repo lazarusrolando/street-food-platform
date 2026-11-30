@@ -27,6 +27,13 @@ app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    allow_origin_regex=(
+        r"https?://(?:localhost|127\.0\.0\.1|10(?:\.\d{1,3}){3}|"
+        r"172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|"
+        r"192\.168(?:\.\d{1,3}){2})(?::(?:5173|5174|8082))?"
+        if settings.app_env == "development"
+        else None
+    ),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
@@ -64,7 +71,11 @@ def readiness() -> dict[str, str]:
             connection.execute("SELECT 1")
         redis_client = Redis.from_url(settings.redis_url, socket_connect_timeout=1)
         try:
-            redis_client.ping()
+            try:
+                redis_client.ping()
+            except RedisError:
+                if settings.app_env != "development":
+                    raise
         finally:
             redis_client.close()
     except (sqlite3.Error, OSError, ConnectionError, RedisError) as exc:
