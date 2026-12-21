@@ -13,6 +13,10 @@ Hyperlocal discovery and ordering for India's independent food carts, stalls, me
 
 Database access uses explicit SQL through Python's built-in `sqlite3` module. Database changes are forward-only SQL files applied by `python -m app.migrate`. This setup does not use Docker.
 
+## AI-assisted development
+
+Claude Code is used as an AI coding assistant on this project.
+
 ## Prerequisites
 
 - Python 3.11+
