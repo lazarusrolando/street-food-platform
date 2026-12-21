@@ -42,17 +42,18 @@ def get_latest_location(connection: Connection, vendor_id: uuid.UUID, stale_minu
         """
         SELECT vl.latitude, vl.longitude, vl.location_type, vl.accuracy_m, vl.label,
                vl.recorded_at, vl.expires_at,
-               CASE WHEN vl.location_type = 'fixed' THEN 'fixed'
+               CASE WHEN vl.is_active = FALSE THEN 'stale'
+                      WHEN vl.location_type = 'fixed' THEN 'fixed'
                     WHEN vl.location_type = 'scheduled' THEN 'scheduled'
-                    WHEN vl.is_active = FALSE OR datetime(vl.expires_at) <= CURRENT_TIMESTAMP
-                      OR datetime(vl.recorded_at) < datetime('now', '-' || %s || ' minutes')
+                    WHEN datetime(vl.expires_at) IS NULL OR datetime(vl.expires_at) <= CURRENT_TIMESTAMP
+                      OR datetime(vl.recorded_at) IS NULL OR datetime(vl.recorded_at) < datetime('now', '-' || %s || ' minutes')
                     THEN 'stale' ELSE 'live' END AS freshness
         FROM vendor_locations vl JOIN vendors v ON v.id = vl.vendor_id AND v.is_active = TRUE
         WHERE vl.vendor_id = %s
         ORDER BY CASE WHEN vl.location_type = 'live' AND vl.is_active = TRUE
                           AND datetime(vl.expires_at) > CURRENT_TIMESTAMP
                           AND datetime(vl.recorded_at) >= datetime('now', '-' || %s || ' minutes')
-                      THEN 0 WHEN vl.location_type = 'fixed' THEN 1 ELSE 2 END,
+                      THEN 0 WHEN vl.location_type = 'fixed' AND vl.is_active = TRUE THEN 1 WHEN vl.is_active = TRUE THEN 2 ELSE 3 END,
                  vl.recorded_at DESC LIMIT 1
         """,
         (stale_minutes, vendor_id, stale_minutes),
@@ -79,6 +80,7 @@ def _distance_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    a = min(1.0, max(0.0, a))
     return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 

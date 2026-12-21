@@ -1,0 +1,9 @@
+.checkout-offers{margin:.75rem 0;padding:.7rem .85rem;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-size:.84rem;overflow-wrap:anywhere}
+.checkout-offers h3{display:flex;align-items:center;gap:.4rem;font-size:.9rem;margin:0 0 .5rem;color:var(--ink)}
+.checkout-offers p{margin:.35rem 0}
+.checkout-offers ul{list-style:none;padding:0;margin:0}
+.checkout-offers li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.55rem .8rem}
+.checkout-offers small{color:var(--muted)}
+.checkout-offer-detail{flex:1 1 12rem;min-width:0}
+.checkout-offer-badge{display:inline-flex;align-items:center;gap:.3rem;max-width:100%;border:1px solid var(--line);border-radius:99px;background:var(--cream);color:var(--ink);padding:.28rem .62rem;margin-inline-end:.45rem}
+.checkout-offers .share-button{flex:none;color:var(--ink);min-height:35px}

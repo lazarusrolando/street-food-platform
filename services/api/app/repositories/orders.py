@@ -1,9 +1,15 @@
-﻿import uuid
+import uuid
 from decimal import Decimal
 
 from sqlite3 import Connection
 
 from app.repositories.locations import _distance_meters
+
+CENT = Decimal("0.01")
+
+
+def _money(value: object) -> Decimal:
+    return Decimal(str(value)).quantize(CENT)
 
 
 def get_orderable_items(connection: Connection, vendor_id: uuid.UUID, item_ids: list[uuid.UUID]) -> list[dict]:
@@ -77,26 +83,30 @@ def create_order(
     delivery_address: str | None,
     delivery_latitude: float | None,
     delivery_longitude: float | None,
+    *, offer_id: uuid.UUID | None = None, discount_paise: int = 0,
 ) -> None:
+    # Use SQLite arithmetic for the legacy exact subtotal + fee CHECK;
+    # quantize monetary snapshots at the API boundary.
     connection.execute(
         """
         INSERT INTO orders (
             id, vendor_id, customer_id, fulfillment_type, payment_method,
             subtotal, delivery_fee, total, delivery_address, delivery_latitude,
-            delivery_longitude, customer_note
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            delivery_longitude, customer_note, offer_id, discount_paise
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, (%s + %s), %s, %s, %s, %s, %s, %s)
         """,
         (order_id, vendor_id, customer_id, fulfillment_type, payment_method, subtotal,
-         delivery_fee, subtotal + delivery_fee, delivery_address, delivery_latitude,
-         delivery_longitude, customer_note),
+         delivery_fee, subtotal, delivery_fee, delivery_address, delivery_latitude,
+         delivery_longitude, customer_note, offer_id, discount_paise),
     )
+    # Multiply decimal menu prices before committing to SQLite numeric affinity.
     connection.executemany(
         """
         INSERT INTO order_items (id, order_id, menu_item_id, item_name, unit_price, quantity, line_total)
         VALUES (%s, %s, %s, %s, %s, %s, %s)
         """,
         [
-            (uuid.uuid4(), order_id, item["id"], item["name"], item["price"], item["quantity"], item["price"] * item["quantity"])
+            (uuid.uuid4(), order_id, item["id"], item["name"], _money(item["price"]), item["quantity"], _money(item["price"]) * item["quantity"])
             for item in items
         ],
     )
@@ -115,8 +125,14 @@ def _hydrate(connection: Connection, rows: list[dict]) -> list[dict]:
     ).fetchall()
     by_order: dict[uuid.UUID, list[dict]] = {order_id: [] for order_id in order_ids}
     for item in items:
-        by_order[item["order_id"]].append(item)
-    return [{**row, "items": by_order[row["id"]]} for row in rows]
+        by_order[item["order_id"]].append({**item, "unit_price": _money(item["unit_price"]), "line_total": _money(item["line_total"])})
+    return [
+        {**row, "subtotal": _money(row["subtotal"]), "delivery_fee": _money(row["delivery_fee"]),
+         "discount": Decimal(row.get("discount_paise", 0)).scaleb(-2),
+         "total": _money(row["total"]) - Decimal(row.get("discount_paise", 0)).scaleb(-2),
+         "items": by_order[row["id"]]}
+        for row in rows
+    ]
 
 
 def get_customer_orders(connection: Connection, customer_id: uuid.UUID, limit: int) -> list[dict]:
@@ -125,12 +141,25 @@ def get_customer_orders(connection: Connection, customer_id: uuid.UUID, limit: i
         SELECT o.*, v.name AS vendor_name, u.display_name AS customer_name
         FROM orders o JOIN vendors v ON v.id = o.vendor_id
         JOIN users u ON u.id = o.customer_id
-        WHERE o.customer_id = %s
+        WHERE o.customer_id = %s AND o.customer_hidden = 0
         ORDER BY o.created_at DESC, o.id DESC LIMIT %s
         """,
         (customer_id, limit),
     ).fetchall()
     return _hydrate(connection, rows)
+
+
+def remove_customer_order_from_history(connection: Connection, order_id: uuid.UUID, customer_id: uuid.UUID) -> bool:
+    changed = connection.execute(
+        """UPDATE orders SET customer_hidden = 1, customer_history_permanent = 1
+           WHERE id = %s AND customer_id = %s AND status IN ('completed','rejected','cancelled')
+           RETURNING id""", (order_id, customer_id),
+    ).fetchone()
+    if changed:
+        return True
+    if connection.execute("SELECT 1 FROM orders WHERE id = %s AND customer_id = %s", (order_id, customer_id)).fetchone():
+        raise ValueError("Only finished orders can be removed.")
+    return False
 
 
 def get_vendor_orders(connection: Connection, vendor_id: uuid.UUID, limit: int) -> list[dict]:
@@ -177,10 +206,12 @@ def update_vendor_order_status(
     }
     if next_status not in allowed.get(current["status"], set()):
         raise ValueError("This order cannot move to the requested status")
-    connection.execute(
-        "UPDATE orders SET status = %s, updated_at = now() WHERE id = %s",
-        (next_status, order_id),
+    updated = connection.execute(
+        "UPDATE orders SET status = %s, updated_at = now() WHERE id = %s AND status = %s",
+        (next_status, order_id, current["status"]),
     )
+    if updated.rowcount != 1:
+        raise ValueError("The order status changed. Refresh and try again.")
     row = connection.execute(
         """
         SELECT o.*, v.name AS vendor_name, u.display_name AS customer_name
@@ -201,6 +232,11 @@ def cancel_customer_order(connection: Connection, order_id: uuid.UUID, customer_
         return None
     if current["status"] != "placed":
         raise ValueError("Only a newly placed order can be cancelled")
-    connection.execute("UPDATE orders SET status = 'cancelled', updated_at = now() WHERE id = %s", (order_id,))
+    updated = connection.execute(
+        "UPDATE orders SET status = 'cancelled', updated_at = now() WHERE id = %s AND status = 'placed'",
+        (order_id,),
+    )
+    if updated.rowcount != 1:
+        raise ValueError("The order status changed. Refresh and try again.")
     return get_order_for_customer(connection, order_id, customer_id)
 

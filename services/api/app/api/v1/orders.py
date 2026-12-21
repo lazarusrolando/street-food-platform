@@ -1,16 +1,17 @@
-﻿import uuid
+import uuid
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlite3 import Connection
 
 from app.api.v1.auth import get_current_user
+from app.api.v1.checkout_offers import active_offer
 from app.core.database import get_db
 from app.core.config import settings
 from app.core.permissions import require_vendor_manager
 from app.core.rate_limit import enforce_rate_limit
 from app.repositories import orders as repository
-from app.schemas.orders import OrderCreate, OrderResponse, OrderStatusUpdate
+from app.schemas.orders import OrderCreate, OrderHistoryVisibility, OrderResponse, OrderStatusUpdate
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -27,9 +28,16 @@ def place_order(
     current_user: dict = Depends(get_current_user),
 ) -> OrderResponse:
     enforce_rate_limit(request, f"order-create:{current_user['id']}", limit=10, window_seconds=3600)
+    # Serialize checkout with changes to shop status, availability, prices and location.
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        return _checkout(payload, db, current_user["id"])
+
+
+def _checkout(payload: OrderCreate, db: Connection, customer_id: uuid.UUID) -> OrderResponse:
     if db.execute(
         "SELECT 1 FROM vendor_users WHERE vendor_id = %s AND user_id = %s",
-        (payload.vendor_id, current_user["id"]),
+        (payload.vendor_id, customer_id),
     ).fetchone():
         raise HTTPException(status_code=400, detail={"code": "VENDOR_CANNOT_ORDER", "message": "Vendor accounts cannot order from their own vendor"})
 
@@ -51,13 +59,15 @@ def place_order(
             db, payload.vendor_id, payload.delivery_latitude, payload.delivery_longitude,
             settings.location_stale_after_minutes,
         )
-        if quote is None or quote["distance_meters"] is None:
+        if quote is None:
             raise HTTPException(status_code=409, detail={"code": "DELIVERY_LOCATION_UNAVAILABLE", "message": "The vendor has not shared a current or fixed delivery location"})
         if not quote["delivery_enabled"]:
             raise HTTPException(status_code=409, detail={"code": "DELIVERY_UNAVAILABLE", "message": "This vendor is not offering delivery"})
+        if quote["distance_meters"] is None:
+            raise HTTPException(status_code=409, detail={"code": "DELIVERY_LOCATION_UNAVAILABLE", "message": "The vendor has not shared a current or fixed delivery location"})
         if quote["distance_meters"] > quote["delivery_radius_m"]:
             raise HTTPException(status_code=422, detail={"code": "OUTSIDE_DELIVERY_AREA", "message": "This address is outside the vendor's delivery area"})
-        delivery_fee = Decimal(quote["delivery_fee"])
+        delivery_fee = Decimal(str(quote["delivery_fee"]))
 
     requested_ids = [line.menu_item_id for line in payload.items]
     item_rows = repository.get_orderable_items(db, payload.vendor_id, requested_ids)
@@ -71,16 +81,24 @@ def place_order(
         {**by_id[line.menu_item_id], "quantity": line.quantity}
         for line in payload.items
     ]
-    subtotal = sum((Decimal(row["price"]) * row["quantity"] for row in normalized), Decimal("0.00"))
+    subtotal = sum((Decimal(str(row["price"])) * row["quantity"] for row in normalized), Decimal("0.00"))
+    discount_paise = 0
+    if payload.offer_id:
+        offer = active_offer(db, payload.vendor_id)
+        if not offer or offer["id"] != str(payload.offer_id):
+            raise HTTPException(409, detail={"code": "OFFER_CHANGED", "message": "This offer has ended or changed. Review your order and try again."})
+        if subtotal * 100 < offer["minimum_paise"]:
+            raise HTTPException(422, detail={"code": "OFFER_MINIMUM", "message": "The food subtotal is below the offer minimum."})
+        discount_paise = offer["discount_paise"]
     order_id = uuid.uuid4()
-    with db.transaction():
-        repository.create_order(
-            db, order_id, current_user["id"], payload.vendor_id, normalized,
-            payload.customer_note, subtotal, payload.fulfillment_type,
-            payload.payment_method, delivery_fee, payload.delivery_address,
-            payload.delivery_latitude, payload.delivery_longitude,
-        )
-        order = repository.get_order_for_customer(db, order_id, current_user["id"])
+    repository.create_order(
+        db, order_id, customer_id, payload.vendor_id, normalized,
+        payload.customer_note, subtotal, payload.fulfillment_type,
+        payload.payment_method, delivery_fee, payload.delivery_address,
+        payload.delivery_latitude, payload.delivery_longitude,
+        offer_id=payload.offer_id, discount_paise=discount_paise,
+    )
+    order = repository.get_order_for_customer(db, order_id, customer_id)
     if order is None:
         raise _order_not_found()
     return OrderResponse.model_validate(order)
@@ -89,10 +107,38 @@ def place_order(
 @router.get("/mine", response_model=list[OrderResponse])
 def my_orders(
     limit: int = Query(default=30, ge=1, le=100),
+    hidden: bool = False,
     db: Connection = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ) -> list[OrderResponse]:
+    if hidden:
+        # Old clients can still request this list, but must never see removed orders.
+        return []
     return [OrderResponse.model_validate(row) for row in repository.get_customer_orders(db, current_user["id"], limit)]
+
+
+@router.put("/mine/{order_id}/visibility", status_code=204)
+def set_order_history_visibility(
+    order_id: uuid.UUID,
+    payload: OrderHistoryVisibility,
+    db: Connection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+) -> Response:
+    if not payload.hidden:
+        raise HTTPException(status_code=409, detail={"code": "ORDER_RESTORE_DISABLED", "message": "Removed orders cannot be restored."})
+    if not payload.permanent:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "ORDER_REMOVAL_CONFIRMATION_REQUIRED", "message": "Permanent removal must be explicitly confirmed."},
+        )
+    try:
+        with db.transaction():
+            found = repository.remove_customer_order_from_history(db, order_id, current_user["id"])
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail={"code": "ORDER_VISIBILITY_CONFLICT", "message": str(exc)}) from exc
+    if not found:
+        raise _order_not_found()
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/vendors/{vendor_id}", response_model=list[OrderResponse])

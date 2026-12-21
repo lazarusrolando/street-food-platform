@@ -4,15 +4,19 @@ import { create } from "zustand";
 import { setPalette } from "../theme";
 
 export type ThemePreference = "system" | "light" | "dark";
-type State = { preference: ThemePreference; resolved: "light" | "dark"; restore: () => Promise<void>; setPreference: (value: ThemePreference) => Promise<void>; refreshSystem: () => void };
+type State = { preference: ThemePreference; resolved: "light" | "dark"; restore: (signal?: AbortSignal) => Promise<void>; setPreference: (value: ThemePreference) => Promise<void>; refreshSystem: () => void };
 const resolve = (value: ThemePreference): "light" | "dark" => value === "system"
   ? Appearance.getColorScheme() === "dark" ? "dark" : "light"
   : value;
 
+const initialTheme = resolve("system");
+setPalette(initialTheme);
+
 export const useTheme = create<State>((set, get) => ({
-  preference: "system", resolved: "light",
-  restore: async () => {
-    const saved = await AsyncStorage.getItem("theme_preference");
+  preference: "system", resolved: initialTheme,
+  restore: async (signal) => {
+    const saved = await AsyncStorage.getItem("theme_preference").catch(() => null);
+    if (signal?.aborted) return;
     const preference: ThemePreference = saved === "dark" || saved === "light" ? saved : "system";
     const resolved = resolve(preference); setPalette(resolved); set({ preference, resolved });
   },

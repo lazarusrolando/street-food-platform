@@ -1,0 +1,6 @@
+## Android live delivery map
+Open My food orders → Track live delivery. The shop, drop-off and live rider appear on Google Maps. The rider must start GPS from Driver deliveries and keep the app in the foreground. A Google Maps button opens driving directions from the shop to the drop-off with no Routes API key.
+
+To enable the optional in-app road line and driving-time estimate, configure GOOGLE_ROUTES_API_KEY in the backend process environment and restart the backend when ready. Use a server-only key for Google's Routes API, separate from the Android Maps SDK key. See [Google Routes billing and no-billing demo key](https://developers.google.com/maps/documentation/routes/usage-and-billing). Set a Google Cloud quota before production use. No service or billing is enabled by this code.
+
+Only the owner of the active order can request a route. The optional feature sends only origin and destination coordinates to Google, uses the shop until the rider shares GPS, and then routes from the latest rider position. It does not write route data or rider history to the database. Requests are rate limited; the navigation estimate is not traffic-aware. No straight-line placeholder is drawn when road directions are unavailable.

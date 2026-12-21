@@ -1,0 +1,87 @@
+/* Hot Now: scoped to this feed so it does not change Nearby or the map. */
+.hot-now-section {
+  padding: clamp(24px, 4vw, 52px) 2.4% 48px;
+  color: #26352c;
+}
+
+.hot-now-header, .hot-now-controls, .hot-now-title-row, .trending-meta, .trending-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hot-now-header { justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.hot-now-title-row { align-items: flex-start; flex-direction: column; }
+.hot-now-title-row h2 { margin: 0; font-size: clamp(1.4rem, 3vw, 2.1rem); line-height: 1.15; }
+.hot-now-badge { padding: 4px 10px; border-radius: 999px; background: #ffe8d9; color: #90451e; font-size: .78rem; font-weight: 800; }
+.hot-now-section .live-indicator { display: inline-flex; align-items: center; gap: 6px; color: #285c41; font-size: .85rem; font-weight: 700; }
+.hot-now-section .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #388358; }
+.hot-now-section .refresh-btn {
+  min-width: 44px; min-height: 44px; border: 1px solid #dfd5c8; border-radius: 12px;
+  background: #fffdf8; color: #344537; font: inherit; font-size: 1.2rem; cursor: pointer;
+}
+.hot-now-section .refresh-btn:hover { background: #f6ede0; }
+.hot-now-grid, .hot-now-skeleton { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2vw, 22px); }
+.trending-card, .trending-skeleton {
+  position: relative; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: #fffdf8; border: 1px solid #e9dece; border-radius: 16px; box-shadow: var(--ns-shadow-low);
+}
+.trending-rank {
+  position: absolute; z-index: 1; top: 12px; left: 12px; padding: 4px 9px;
+  font-size: .78rem; font-weight: 800; background: #fffdf8; color: #673c24; border-radius: 999px;
+}
+.trending-media {
+  position: relative; display: grid; place-items: center; isolation: isolate; overflow: hidden; min-height: 125px;
+  background: radial-gradient(circle at 55% 38%, #fff4da, #ffe2c9 75%);
+}
+.trending-emoji { position: relative; z-index: 1; font-size: 2.65rem; line-height: 1; }
+.trending-ring {
+  position: absolute; width: 76px; height: 76px; border: 1px solid #b9653336; border-radius: 50%;
+}
+.trending-ring.outer { width: 110px; height: 110px; }
+.hot-now-section .veg-badge, .hot-now-section .special-badge {
+  position: absolute; right: 10px; z-index: 2; font-size: .7rem; font-weight: 800;
+  border-radius: 999px; padding: 4px 8px; text-transform: capitalize;
+}
+.hot-now-section .veg-badge { top: 10px; background: #e3f1df; color: #205b33; }
+.hot-now-section .special-badge { bottom: 10px; background: #fff8df; color: #775126; }
+.trending-info { padding: 15px; flex: 1; overflow-wrap: anywhere; }
+.trending-name { margin: 0; font-size: 1.12rem; line-height: 1.3; }
+.trending-vendor { margin: 4px 0 10px; color: #4e6053; }
+.trending-meta { gap: 6px 11px; color: #4e6053; font-size: .84rem; }
+.trending-type { text-transform: capitalize; }
+.trending-stats { gap: 6px; margin-top: 12px; font-size: .77rem; }
+.trending-stats .stat {
+  display: inline-flex; gap: 4px; align-items: center; padding: 4px 7px; border-radius: 7px;
+  color: #3c4d42; background: #f0efe7; font-variant-numeric: tabular-nums;
+}
+.trending-stats .stat-price { color: #713817; background: #ffece0; font-weight: 800; }
+.trending-order-btn, .hot-now-empty button, .hot-now-error button {
+  font: inherit; font-size: .85rem; font-weight: 750; min-height: 42px; padding: 8px 13px; cursor: pointer;
+  border: 1px solid #b75428; border-radius: 10px; background: #b75428; color: white;
+}
+.trending-order-btn {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 15px 15px;
+}
+.trending-order-btn:hover, .hot-now-empty button:hover, .hot-now-error button:hover { background: #96401b; }
+.hot-now-empty, .hot-now-error {
+  text-align: center; padding: 28px 16px; border: 1px solid #e9dece; border-radius: 16px; background: #fffdf8;
+}
+.hot-now-empty button, .hot-now-error button { margin: 4px; }
+.hot-now-empty p, .hot-now-error p { color: #4e6053; }
+.trending-skeleton { min-height: 280px; }
+.trending-skeleton .skel-media { min-height: 125px; background: #f4eadd; }
+.trending-skeleton .skel-info { padding: 15px; }
+.trending-skeleton .skel-line, .trending-skeleton .skel-btn { height: 12px; width: 60%; margin-bottom: 10px; background: #eee4d7; border-radius: 6px; }
+.trending-skeleton .skel-line.long { width: 82%; }
+.trending-skeleton .skel-line.short { width: 42%; }
+.trending-skeleton .skel-btn { width: auto; height: 32px; margin: auto 15px 15px; }
+
+@media (max-width: 900px) {
+  .hot-now-grid, .hot-now-skeleton { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .hot-now-section { padding-inline: 14px; }
+  .hot-now-grid, .hot-now-skeleton { grid-template-columns: minmax(0, 1fr); }
+}

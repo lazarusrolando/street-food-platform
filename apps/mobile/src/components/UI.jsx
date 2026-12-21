@@ -1,3 +1,5 @@
+import { useLanguage } from "../i18n";
+import MaterialIcon from "./MaterialIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors, motion, radius, shadow, space } from "../theme";
@@ -77,18 +79,21 @@ export function Heading({ title, subtitle, action }) {
     </View>;
 }
 
-export function Button({ title, onPress, secondary = false, disabled = false, loading = false }) {
+export function Button({ title, onPress, secondary = false, danger = false, disabled = false, loading = false, icon }) {
     const styles = useStyles();
     const busy = disabled || loading;
     return <PressableScale onPress={onPress} disabled={busy} accessibilityLabel={title}>
-        <View style={[styles.button, secondary && styles.buttonSecondary, busy && { opacity: 0.55 }]}>
+        <View style={[styles.button, secondary && styles.buttonSecondary, danger && styles.buttonDanger, busy && { opacity: 0.55 }]}>
             {loading ? (
                 <View style={styles.buttonLoading}>
-                    <ActivityIndicator size="small" color={secondary ? colors.primaryDark : "white"} />
-                    <Text style={[styles.buttonText, secondary && styles.buttonTextSecondary]}>{title}</Text>
+                    <ActivityIndicator size="small" color={secondary ? colors.primaryDark : danger ? colors.error : "white"} />
+                    <Text style={[styles.buttonText, secondary && styles.buttonTextSecondary, danger && styles.buttonTextDanger]}>{title}</Text>
                 </View>
             ) : (
-                <Text style={[styles.buttonText, secondary && styles.buttonTextSecondary]}>{title}</Text>
+                <View style={styles.buttonLoading}>
+                    {icon ? <MaterialIcon name={icon} color={danger ? colors.error : secondary ? colors.primaryDark : "white"} size={18}/> : null}
+                <Text style={[styles.buttonText, secondary && styles.buttonTextSecondary, danger && styles.buttonTextDanger]}>{title}</Text>
+                </View>
             )}
         </View>
     </PressableScale>;
@@ -162,11 +167,12 @@ export function Loading({ label }) {
 }
 
 export function Notice({ text, onRetry }) {
+    const t = useLanguage(state => state.t);
     const styles = useStyles();
     return <Reveal><View style={styles.notice}>
-        <Text style={styles.noticeGlyph}>☝</Text>
+        <MaterialIcon name="info-outline" size={22} color={colors.primary} />
         <Text style={styles.noticeText}>{text}</Text>
-        {onRetry ? <Text accessibilityRole="button" onPress={onRetry} style={styles.retry}>Try again</Text> : null}
+        {onRetry ? <Text accessibilityRole="button" onPress={onRetry} style={styles.retry}>{t("retry")}</Text> : null}
     </View></Reveal>;
 }
 
@@ -237,6 +243,8 @@ function useStyles() {
         buttonSecondary: { backgroundColor: colors.cardAlt, borderWidth: 1, borderColor: colors.lineStrong, shadowOpacity: 0 },
         buttonText: { color: "white", fontSize: 15, fontWeight: "800", letterSpacing: 0.1 },
         buttonTextSecondary: { color: colors.primaryDark },
+        buttonDanger: { backgroundColor: colors.error, borderColor: colors.error, shadowOpacity: 0 },
+        buttonTextDanger: { color: "white" },
         buttonLoading: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 
         fieldWrap: { marginBottom: space.md },

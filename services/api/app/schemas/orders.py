@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 
 class OrderLineInput(BaseModel):
@@ -20,6 +20,7 @@ class OrderCreate(BaseModel):
     delivery_latitude: float | None = Field(default=None, ge=-90, le=90)
     delivery_longitude: float | None = Field(default=None, ge=-180, le=180)
     customer_note: str | None = Field(default=None, max_length=500)
+    offer_id: UUID | None = None
 
     @model_validator(mode="after")
     def unique_items(self) -> "OrderCreate":
@@ -67,6 +68,8 @@ class OrderResponse(BaseModel):
     subtotal: Decimal
     delivery_fee: Decimal
     total: Decimal
+    discount: Decimal = Decimal('0.00')
+    offer_id: UUID | None = None
     delivery_address: str | None
     delivery_latitude: float | None
     delivery_longitude: float | None
@@ -85,3 +88,8 @@ class VendorOrderingSettingsUpdate(BaseModel):
 class VendorOrderingSettingsResponse(VendorOrderingSettingsUpdate):
     pass
 
+
+
+class OrderHistoryVisibility(BaseModel):
+    hidden: StrictBool
+    permanent: StrictBool = False

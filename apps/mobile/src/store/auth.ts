@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import type { User } from "../types";
 
 type AuthState = {
-  user: User | null; ready: boolean; restore: () => Promise<void>;
+  user: User | null; ready: boolean; restore: (signal?: AbortSignal) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (displayName: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -18,11 +18,15 @@ async function persistAuth(data: { tokens: { access_token: string; refresh_token
 
 export const useAuth = create<AuthState>((set) => ({
   user: null, ready: false,
-  restore: async () => {
-    const token = await SecureStore.getItemAsync("access_token");
-    if (!token) return set({ user: null, ready: true });
-    try { const { data } = await api.get<User>("/auth/me"); set({ user: data, ready: true }); }
-    catch { set({ user: null, ready: true }); }
+  restore: async (signal) => {
+    try {
+      const token = await SecureStore.getItemAsync("access_token");
+      if (signal?.aborted) return;
+      const user = token ? (await api.get<User>("/auth/me", { signal })).data : null;
+      if (!signal?.aborted) set({ user, ready: true });
+    } catch {
+      if (!signal?.aborted) set({ user: null, ready: true });
+    }
   },
   login: async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });

@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.core.permissions import require_vendor_manager
 from app.core.rate_limit import enforce_rate_limit
 from app.repositories import discovery as repository
+from app.repositories.food_trail import make_trail
 from app.schemas.discovery import (
     FavoriteResponse,
     MenuCategoryCreate,
@@ -233,6 +234,21 @@ def hot_now(
     if (latitude is None) != (longitude is None):
         raise HTTPException(status_code=422, detail={"code": "INVALID_LOCATION", "message": "Latitude and longitude must be provided together"})
     enforce_rate_limit(request, "hot-now", limit=60, window_seconds=60)
-    rows = repository.get_hot_now(db, latitude, longitude, radius_meters, limit)
+    rows = repository.get_hot_now(db, latitude, longitude, radius_meters, limit, settings.location_stale_after_minutes)
     return [TrendingDishResponse.model_validate(row) for row in rows]
 
+
+
+@router.get("/food-trail")
+def food_trail(
+    request: Request,
+    latitude: float = Query(ge=-90, le=90),
+    longitude: float = Query(ge=-180, le=180),
+    budget: Decimal = Query(default=Decimal("250"), ge=1, le=5000, max_digits=6, decimal_places=2),
+    radius_meters: int = Query(default=2000, ge=250, le=5000),
+    vegetarian: bool = False,
+    db: Connection = Depends(get_db),
+) -> dict:
+    enforce_rate_limit(request, "food-trail", limit=30, window_seconds=60)
+    return make_trail(db, latitude, longitude, radius_meters, budget, vegetarian,
+                      settings.location_stale_after_minutes)

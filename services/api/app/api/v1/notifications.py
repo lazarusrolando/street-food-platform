@@ -13,7 +13,12 @@ from app.schemas.notifications import (
     NotificationResponse,
 )
 
-router = APIRouter(prefix="/notifications", tags=["notifications"])
+def private_no_cache(response: Response) -> None:
+    response.headers["Cache-Control"] = "private, no-store"
+
+
+router = APIRouter(prefix="/notifications", tags=["notifications"],
+                   dependencies=[Depends(private_no_cache)])
 
 
 @router.get("", response_model=list[NotificationResponse])

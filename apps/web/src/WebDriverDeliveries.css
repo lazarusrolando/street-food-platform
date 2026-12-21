@@ -1,0 +1,11 @@
+.web-driver-panel{width:min(94vw,600px);max-height:85vh;overflow:auto;padding:22px;border:1px solid var(--line,#ddd1c4);border-radius:20px;color:var(--ink,#263630);background:var(--cream,#fffaf3)}
+.web-driver-panel::backdrop{background:#23342c80}
+.web-driver-panel header,.web-driver-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.web-driver-panel h2{margin:0}
+.web-driver-panel button{border:1px solid var(--line,#dbcbbb);border-radius:10px;padding:9px 12px;color:inherit;background:var(--cream,#fffdf8);font:inherit;cursor:pointer}
+.web-driver-panel button:disabled{opacity:.6;cursor:default}
+.web-driver-panel :is(button,a):focus-visible{outline:2px solid #b65028;outline-offset:2px}
+.web-driver-shop,.web-driver-trip{border-top:1px solid var(--line,#ddd1c4);padding:10px 0}
+.web-driver-shop ul{list-style:none;padding:0;display:grid;gap:8px}
+.web-driver-shop li{display:flex;gap:8px;flex-wrap:wrap}
+.web-driver-actions{justify-content:flex-start;margin:12px 0}

@@ -4,7 +4,14 @@ import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { api } from "./client";
 
+const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+
+// Only enable this after the native push credentials and delivery worker are configured.
+export const devicePushConfigured = (Platform.OS === "android" || Platform.OS === "ios") &&
+  process.env.EXPO_PUBLIC_ENABLE_PUSH_NOTIFICATIONS === "true" && Boolean(projectId);
+
 export async function enablePushNotifications(): Promise<void> {
+  if (!devicePushConfigured || !projectId) throw new Error("Phone push alerts are not configured for this build.");
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("vendor-updates", {
       name: "Vendor updates", importance: Notifications.AndroidImportance.DEFAULT,
@@ -13,8 +20,6 @@ export async function enablePushNotifications(): Promise<void> {
   const existing = await Notifications.getPermissionsAsync();
   const permission = existing.status === "granted" ? existing : await Notifications.requestPermissionsAsync();
   if (permission.status !== "granted") throw new Error("Notification permission was not granted.");
-  const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-  if (!projectId) throw new Error("Push notifications need an Expo project ID. Set EXPO_PROJECT_ID in the mobile environment.");
   const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
   await api.put("/notifications/device", { token, platform: Platform.OS === "ios" ? "ios" : "android" });
   await SecureStore.setItemAsync("expo_push_token", token);

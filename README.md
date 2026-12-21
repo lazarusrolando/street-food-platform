@@ -64,7 +64,25 @@ npm run start
 
 For a physical Android device, connect the phone and development computer to the same Wi-Fi, then start Expo with `npm run start -- --lan --port 8082`. Development builds detect the API host from Expo's LAN host, so they follow the computer's current Wi-Fi IP. If you use an installed release APK and your computer's IP changes, open the sign-in screen, expand **Connection settings**, enter the computer's current Wi-Fi address (for example `http://192.168.1.13:8000`), and tap **Save and test connection**. The app only saves the address after `/ready` responds. Android emulators use `http://10.0.2.2:8000/api/v1` by default. Do not use `localhost` on a physical phone; it points to the phone itself.
 
-The Android development map works in Expo Go. A distributable Android build needs a restricted Google Maps Android key supplied as `ANDROID_MAPS_API_KEY` at build time. Keep it out of source control and restrict it to this Android package and signing certificate. Discovery APIs and SQL do not depend on the map provider.
+The Android development map works in Expo Go. A distributable Android build needs a restricted Google Maps Android key. Set `ANDROID_MAPS_API_KEY` in the build environment or in `apps/mobile/.env`. Android Studio can also use `MAPS_API_KEY` in `apps/mobile/android/local.properties`. Rebuild the APK after changing a key. Keep it out of source control and restrict it to this Android package and signing certificate. Discovery APIs and SQL do not depend on the map provider.
+
+### Build release APK (Android Studio / Gradle)
+
+```powershell
+cd apps/mobile/android
+./gradlew assembleRelease
+```
+
+Output: `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`
+
+**Install on device/emulator:**
+```powershell
+adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+```
+
+Or open the `apps/mobile/android` folder in **Android Studio** → **Build → Build Bundle(s) / APK(s) → Build APK(s)**, then drag the generated APK onto a running emulator or connected device.
+
+The release build uses the debug keystore by default. For production distribution, generate your own keystore and update `android/app/build.gradle` signing config (see [React Native signed APK docs](https://reactnative.dev/docs/signed-apk-android)).
 
 ## Admin console
 
@@ -112,10 +130,153 @@ Push token registration needs an Expo EAS project ID (`EXPO_PROJECT_ID`) and a d
 - [Database and migrations](docs/DATABASE.md)
 - [Security and privacy](docs/SECURITY.md)
 
+## Implemented features
+
+### Authentication & account
+- Email/password registration and login
+- Short-lived JWT access tokens with rotating opaque refresh tokens (hashes stored)
+- Token refresh, logout (revokes refresh token), session management
+- Profile: display name, preferred language (9 languages: en, ta, hi, te, ml, kn, bn, mr, gu)
+- Account deletion: confirms password, revokes sessions, anonymizes data, removes reviews/favorites, deactivates sole-managed vendors
+- Argon2id password hashing
+- Rate limiting: Redis fixed-window in production, process-local fallback in development
+
+### Vendor management
+- Create and manage vendor profiles (owner/manager roles via `vendor_users`)
+- Public vendor profile with status (open, closed, temporarily closed, sold out)
+- Vendor verification levels: unverified → community added → community verified → platform verified
+- Vendor trust and moderation audit trail
+
+### Location & discovery
+- **Fixed location**: permanent stall/cart address
+- **Live location**: vendor-initiated sharing, expires by freshness policy, replaces previous point, deletable
+- **Scheduled stops**: weekly recurring stops with coordinates (informational, not used for live discovery)
+- **Nearby search**: bounding-box SQL filter + Python haversine distance, radius 100–10,000m
+- **Vendor status**: explicit availability toggle by owner/manager
+- Fresh live points and fixed points included in nearby results
+
+### Menus & search
+- Menu categories and items (numeric INR prices, vegetarian flag, spice level)
+- Item availability toggle
+- Substring search (case-insensitive LIKE) on vendor names and available food items
+- Search filters: location + radius, max price, vendor type, explicit availability
+- Trigram-aware ranking: exact substring first, then distance
+
+### Community features
+- Reviews: food (1–5), hygiene (1–5), value (1–5) — one per user/vendor
+- Aggregate ratings: food, community hygiene, value + review count
+- Helpful votes on reviews (idempotent)
+- Favorites: save/unsave vendors, list saved vendors
+- Reports: vendor, review, menu item, or location (moderation queue)
+
+### Orders (customer & vendor)
+- **Pickup orders**: pay at vendor
+- **Delivery orders**: cash on delivery, requires address + coordinates, vendor-enabled delivery with configurable fee and radius
+- Server-side total calculation (client totals never accepted)
+- Order status flow: `placed → accepted → preparing → ready → completed`
+- Vendor can reject `placed` orders; customer can cancel before acceptance
+- Menu name/price snapshots in order items
+- Vendor dashboard: list orders, advance/reject status
+- Customer order history
+
+### Notifications
+- Device token registration (Expo push tokens, Android/iOS)
+- In-app notification inbox with read status
+- Notification preferences: vendor updates, saved vendor updates, promotions, service notices
+- SQL outbox + Redis queue + Expo Push worker (host-run process)
+- Automatic inbox/outbox entries when saved vendor goes `open`
+- Retry logic for transient push failures
+
+### Administration & moderation
+- Moderator/admin: report queue (open/under_review/resolved/rejected)
+- Vendor verification management with trust level and notes
+- Review moderation (visible/pending/hidden)
+- Admin only: user management (activate/deactivate, blocked self-disable), vendor deactivation
+- All moderation actions recorded in `moderation_audit` / `verification_records`
+
+### Mobile app (Android, Expo SDK 57)
+- React Native + TypeScript, React Navigation, TanStack Query, Zustand, SecureStore
+- Discovery screen: nearby vendors, search, filters
+- Vendor profile with live/fixed location, schedule, menu, reviews
+- Order flow: pickup & delivery, order tracking
+- Favorites, reviews, ratings, reports
+- Notification inbox and preferences
+- Vendor dashboard: manage profile, location (live/fixed/schedule), menu, status, orders
+- **Full internationalization (i18n)**: 9 languages with 339+ translated strings each
+  - English (en), Tamil (ta), Hindi (hi), Telugu (te), Malayalam (ml), Kannada (kn), Bengali (bn), Marathi (mr), Gujarati (gu)
+  - Language selector in Profile screen, persists via AsyncStorage
+  - All UI text, menus, errors, notifications fully translated
+- Connection settings for dynamic API host (LAN IP for physical devices)
+- Google Maps integration (requires `ANDROID_MAPS_API_KEY` for release builds)
+
+### Admin console (React + TypeScript/Vite)
+- Report moderation
+- Vendor verification
+- Review moderation
+- User management
+- Server-authorized access control
+
+### API & infrastructure
+- FastAPI with direct `sqlite3` repositories (no ORM)
+- Ordered forward-only SQL migrations (`python -m app.migrate`)
+- WAL mode for concurrent API + worker access
+- OpenAPI docs at `/docs`, health (`/health`) and readiness (`/ready`) endpoints
+- Structured error codes (e.g., `INVALID_CREDENTIALS`, `FORBIDDEN`, `RATE_LIMITED`, `REVIEW_EXISTS`)
+- Offset pagination with bounded limits
+
+### Database (SQLite)
+- Core tables: users, vendors, vendor_users, vendor_locations (fixed/live/schedule), vendor_schedules, vendor_status, menu_categories, menu_items, reviews, review_helpful_votes, review_images, favorites, reports, verification_records, moderation_audit, notification_preferences, device_tokens, notifications, refresh_tokens, orders, order_items
+- Bounding-box geospatial filtering + Python haversine
+- Case-insensitive substring search
+- Unique constraints: one fixed + one live point per vendor
+
 ## Current scope and operational limits
 
-Implemented: email/password authentication with rotating refresh tokens and account deletion, vendor profiles, SQLite nearby discovery, fresh live and fixed vendor points, explicit availability, scheduled stops, menus, substring vendor/food search with budget/open filters, favorites, community food/hygiene/value ratings, helpful review votes, reports, moderation, verification audit, notification preferences/inbox/device tokens, SQL outbox + Redis queue + Expo push worker, Android screens, and moderator/admin console.
-
-Email/password is the only configured authentication flow. SMS OTP, production image upload/storage, advanced locale-aware transliteration, vendor analytics, and external map tile hosting need provider credentials and deployment choices. Push notifications need an EAS project ID and an Android development/release build; the in-app inbox works without push registration. The app supports English and has translation resources for Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Marathi, and Gujarati; first-pass localized labels are translated while the rest fall back to English.
+Email/password is the only configured authentication flow. SMS OTP, production image upload/storage, advanced locale-aware transliteration, vendor analytics, and external map tile hosting need provider credentials and deployment choices. Push notifications need an Expo project ID and an Android development/release build; the in-app inbox works without push registration. The app supports English and has translation resources for Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Marathi, and Gujarati; first-pass localized labels are translated while the rest fall back to English.
 
 Run `python -m compileall -q app` from `services/api` for a Python syntax check. Install the Node dependencies in each app before running its TypeScript build. Production use requires environment-specific secrets, TLS, configured provider keys, backups, and database/Redis monitoring.
+
+## Internationalization (i18n)
+
+The mobile app includes full translation support for 9 Indian languages:
+
+| Language | Code | Native name |
+|----------|------|-------------|
+| English | `en` | English |
+| Tamil | `ta` | தமிழ் |
+| Hindi | `hi` | हिन्दी |
+| Telugu | `te` | తెలుగు |
+| Malayalam | `ml` | മലയാളം |
+| Kannada | `kn` | ಕನ್ನಡ |
+| Bengali | `bn` | বাংলা |
+| Marathi | `mr` | मराठी |
+| Gujarati | `gu` | ગુજરાતી |
+
+### Translation files
+Located in `apps/mobile/src/i18n/`:
+- `en.json` — source of truth (339+ keys)
+- `ta.json`, `hi.json`, `te.json`, `ml.json`, `kn.json`, `bn.json`, `mr.json`, `gu.json` — translated files
+
+### Adding/updating translations
+1. Edit `apps/mobile/src/i18n/en.json` with new keys
+2. Run the translation script to auto-translate to all languages:
+   ```bash
+   cd apps/mobile
+   node scripts/translate.js
+   ```
+   (Requires `google-translate-api-x` dev dependency)
+
+### How it works
+- Uses Zustand store (`useLanguage`) with AsyncStorage persistence
+- Translation function `t(key)` falls back to English if key missing
+- Language selector in Profile screen updates immediately
+- All screens use `useLanguage((state) => state.t)` for reactive translations
+
+## Live delivery tracking
+
+1. A platform administrator enables delivery in the Vendor Dashboard and marks the order **Ready for delivery handoff**.
+2. A signed-in vendor team member opens **Profile → Driver deliveries**, chooses the assigned order, and taps **Start GPS**. Only one team member can claim an order. The driver can open external driving directions before leaving the shop.
+3. The customer opens **My orders → Track live delivery** on Android or the customer website. The map refreshes every five seconds. The dashed lines connect the shop, latest known driver position and drop-off; they are not turn-by-turn directions.
+4. The driver can pause sharing or mark the order delivered. The app only requests foreground location. Keep it in front while tracking; switching to navigation or locking the phone can pause updates. Stale points are hidden after 75 seconds and the stored point is cleared when sharing stops or the order ends.
+
+The Android discovery map opens in 2D without a Google Maps key, and optionally offers the Google map view. Development raster tiles come from OpenStreetMap. Use a suitable tile provider for production and HTTPS for all customer and driver traffic. Do not expose the local HTTP test server to the internet.

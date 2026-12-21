@@ -1,0 +1,18 @@
+.admin-shop-menu{display:grid;gap:.75rem;padding-block:1rem;border-top:1px solid var(--line,#eee6da);font-size:.875rem}
+.admin-shop-menu h3,.admin-shop-menu h4,.admin-shop-menu p{margin:0}
+.admin-shop-menu h4{font-weight:700}
+.admin-shop-menu-add,.admin-shop-menu-edit{display:grid;gap:.7rem}
+.admin-shop-menu-add>button,.admin-shop-menu-edit>button{justify-self:start}
+.admin-shop-menu-fields{margin:0;padding:0;border:0;min-inline-size:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.admin-shop-menu-fields label{display:grid;gap:.3rem;min-inline-size:0;color:var(--ink,#26322e);font-weight:600}
+.admin-shop-menu-fields input:not([type=checkbox]){width:100%;min-width:0;border:1px solid #e3ddd2;border-radius:7px;color:inherit;background:#fffefa;padding:.55rem;font:inherit}
+.admin-shop-menu-fields label.admin-shop-menu-checkbox{display:flex;align-items:center;gap:.35rem}
+.admin-shop-menu-list{margin:0;padding:0;list-style:none;display:grid;gap:.5rem}
+.admin-shop-menu-item{display:grid;gap:.45rem;background:#fffdfa;border:1px solid var(--line,#eee6da);border-radius:9px;padding:.7rem}
+.admin-shop-menu-item-meta{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;overflow-wrap:anywhere}
+.admin-shop-menu-item p{overflow-wrap:anywhere}
+.admin-shop-menu-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.admin-shop-menu-edit,.admin-shop-menu-confirm{border-top:1px solid var(--line,#eee6da);padding-top:.55rem}
+.admin-shop-menu-confirm{display:grid;gap:.45rem}
+.admin-shop-menu button:focus-visible,.admin-shop-menu input:focus-visible{outline:2px solid #447650;outline-offset:2px}
+@media(max-width:430px){.admin-shop-menu-fields{grid-template-columns:1fr}}

@@ -28,7 +28,13 @@ def list_notifications(connection: Connection, user_id: uuid.UUID, limit: int, o
     return connection.execute(
         """
         SELECT id, category, title, body, data, created_at, read_at
-        FROM notifications WHERE user_id = %s
+        FROM notifications n WHERE n.user_id = %s AND (n.fresh_batch_id IS NULL OR EXISTS (
+            SELECT 1 FROM fresh_batches b JOIN menu_items m ON m.id=b.menu_item_id
+            JOIN fresh_batch_follows f ON f.vendor_id=m.vendor_id AND f.user_id=n.user_id
+            LEFT JOIN notification_preferences p ON p.user_id=n.user_id
+            WHERE b.id=n.fresh_batch_id AND b.ended_at IS NULL AND b.expires_at > unixepoch()
+              AND COALESCE(p.vendor_updates,TRUE)=TRUE
+        ))
         ORDER BY created_at DESC, id DESC LIMIT %s OFFSET %s
         """,
         (user_id, limit, offset),

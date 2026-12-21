@@ -3,6 +3,30 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+def expoVersionMetadata = new groovy.json.JsonSlurper().parse(new File(projectRoot, 'app.json')).expo
+
+// Accept a CI environment key, the existing local.properties setting, or the app's untracked .env.
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+def appEnv = new Properties()
+def appEnvFile = new File(projectRoot, '.env')
+if (appEnvFile.exists()) {
+    appEnvFile.withReader('UTF-8') { appEnv.load(it) }
+}
+def mapsApiKey = [
+    System.getenv('ANDROID_MAPS_API_KEY'),
+    localProperties.getProperty('MAPS_API_KEY'),
+    appEnv.getProperty('ANDROID_MAPS_API_KEY')
+].findResult { value ->
+    def key = value?.trim()?.replaceAll(/^["']|["']$/, '')
+    key ==~ /AIza[A-Za-z0-9_-]{35}/ ? key : null
+} ?: ''
+if (!mapsApiKey) {
+    logger.warn('Google Maps is not configured: set ANDROID_MAPS_API_KEY or MAPS_API_KEY.')
+}
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -94,10 +118,12 @@ android {
         applicationId 'in.nammasaapadu.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode(expoVersionMetadata.android.versionCode as int)
+        versionName(expoVersionMetadata.version as String)
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+        // Inject Google Maps API key into manifest
+        manifestPlaceholders = [googleMapsApiKey: mapsApiKey]
     }
     signingConfigs {
         debug {
@@ -175,6 +201,10 @@ dependencies {
             implementation("com.facebook.fresco:animated-webp:${expoLibs.versions.fresco.get()}")
         }
     }
+
+    // Google Maps dependencies for react-native-maps
+    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation("com.google.android.gms:play-services-location:21.2.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

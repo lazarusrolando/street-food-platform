@@ -1,4 +1,5 @@
-﻿from datetime import datetime
+import json
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -41,6 +42,22 @@ class NotificationResponse(BaseModel):
     data: dict
     created_at: datetime
     read_at: datetime | None
+
+    @field_validator("data", mode="before")
+    @classmethod
+    def decode_sqlite_payload(cls, value):
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except ValueError:
+                return {}
+        # Malformed legacy metadata should not hide the notification or break the inbox.
+        return value if isinstance(value, dict) else {}
+
+    @field_validator("created_at", "read_at")
+    @classmethod
+    def sqlite_timestamps_are_utc(cls, value: datetime | None) -> datetime | None:
+        return value.replace(tzinfo=UTC) if value is not None and value.tzinfo is None else value
 
 
 class NotificationPreferencesResponse(BaseModel):

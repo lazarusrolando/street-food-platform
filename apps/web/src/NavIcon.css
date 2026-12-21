@@ -1,0 +1,14 @@
+/* Inline icons follow the text colour and never replace accessible labels. */
+.nav-icon{ flex:none; display:inline-block; vertical-align:middle }
+.top-links .nav-icon,.orders-link .nav-icon,.account-button .nav-icon,.web-language .nav-icon{ margin-inline-end:.35em }
+.search-icon.nav-icon{ width:20px; height:20px; transform:none }
+.location-button .nav-icon{ color:#b85933 }
+.tab-nav .nav-icon{ width:17px; height:17px; vertical-align:-.22em }
+@media(max-width:650px){
+ .web-account .nav-icon {display:none}
+ .tab-nav .nav-icon{ width:14px; height:14px }
+}
+
+.password-input button .nav-icon{ width:18px;height:18px }
+
+.locale-boot{min-height:100vh;background:#fffaf3}

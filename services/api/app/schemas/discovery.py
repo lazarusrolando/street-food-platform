@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
+from app.schemas.locations import LocationType
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
@@ -143,7 +144,7 @@ class SearchResult(BaseModel):
     distance_meters: float | None = None
     latitude: float | None = None
     longitude: float | None = None
-    location_type: Literal["fixed", "live"] | None = None
+    location_type: LocationType | None = None
     location_label: str | None = None
     location_updated_at: datetime | None = None
     menu_item_id: UUID | None = None
@@ -172,7 +173,7 @@ class TrendingDishResponse(BaseModel):
     order_count_2h: int
     latitude: float | None
     longitude: float | None
-    location_type: Literal["fixed", "live"] | None
+    location_type: LocationType | None
     location_label: str | None
     distance_meters: float | None = None
     snapshot_at: datetime

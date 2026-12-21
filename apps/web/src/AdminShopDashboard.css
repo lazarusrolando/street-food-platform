@@ -1,0 +1,16 @@
+.order-modal.admin-shop-dashboard{width:min(720px,100%);padding:24px clamp(16px,4vw,30px);outline:none}
+.admin-shop-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:17px 0 10px}
+.admin-shop-toolbar h3,.admin-shop-create h3,.admin-shop-panel h3{margin:0;color:#26322e;font-size:1.03rem}
+.admin-shop-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.admin-shop-list button{width:100%;min-height:58px;display:grid;align-content:center;gap:5px;text-align:start;padding:8px 10px;border:1px solid #e3d8c9;border-radius:8px;background:#fffdf8;color:#315641;overflow-wrap:anywhere}
+.admin-shop-list button[aria-pressed=true]{border-color:#315641;background:#edf3e9}
+.admin-shop-list small{font-size:11px}
+.admin-shop-panel,.admin-shop-create{margin-block:18px 0;padding-top:16px;border-top:1px solid #e9e1d6}
+.admin-shop-create label{gap:5px}
+.admin-shop-create select,.admin-shop-create textarea{min-height:40px;border:1px solid #e3ddd2;border-radius:7px;background:#fffefa;padding:8px;color:#26322e}
+.admin-shop-create textarea{min-height:75px;resize:vertical}
+.admin-shop-remove{margin-top:16px;padding-top:12px;border-top:1px solid #e9e1d6}
+.admin-shop-remove p{color:#674530;font-size:13px;line-height:1.45}
+.admin-shop-dashboard .order-filters{flex-wrap:wrap}
+.admin-shop-dashboard .modal-close:disabled{opacity:.6;cursor:wait}
+@media(max-width:650px){.order-modal.admin-shop-dashboard{max-height:94vh;border-radius:15px 15px 0 0}.admin-shop-dashboard .order-filters button{flex:0 1 auto}}

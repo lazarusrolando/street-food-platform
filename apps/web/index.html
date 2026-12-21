@@ -6,8 +6,70 @@
     <meta name="theme-color" content="#fff9f1" />
     <meta name="description" content="Find the street food being served near you. Explore local carts, stalls, messes and tiffin vendors with fresh locations, menus and community ratings." />
     <title>Namma Saapadu — Local food, right around you</title>
+    <style>
+      html { color-scheme: light; --launch-bg:#fff7ec; --launch-ink:#2b211a; --launch-muted:#4a3b30; --launch-ring:#d8bdab; }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme]) { color-scheme:dark; --launch-bg:#161311; --launch-ink:#f6efe7; --launch-muted:#e4d8cc; --launch-ring:#665047; }
+      }
+      html[data-theme="dark"] { color-scheme:dark; --launch-bg:#161311; --launch-ink:#f6efe7; --launch-muted:#e4d8cc; --launch-ring:#665047; }
+      #launch-screen { position:fixed; inset:0; z-index:9999; box-sizing:border-box; display:grid; place-items:center; padding:24px; overflow:auto; background:var(--launch-bg); color:var(--launch-ink); font:16px/1.5 system-ui,sans-serif; text-align:center; }
+      #launch-screen strong { display:block; margin:16px 0 12px; font-size:clamp(22px,5vw,28px); }
+      .launch-mark { display:inline-grid; place-items:center; width:68px; height:68px; border-radius:25px; color:white; background:#b94420; font:bold 42px/1 Georgia,serif; }
+      .launch-progress { display:inline-flex; align-items:center; gap:10px; color:var(--launch-muted); }
+      .launch-ring { display:inline-block; width:18px; height:18px; border:2px solid var(--launch-ring); border-top-color:currentColor; border-radius:50%; animation:launch-spin .8s linear infinite; }
+      #launch-reload { color:white; background:#a63c1b; min-height:44px; border:0; border-radius:9px; padding:8px 16px; font:inherit; cursor:pointer; }
+      #launch-screen [hidden] { display:none; }
+      @keyframes launch-spin { to { transform:rotate(360deg); } }
+      @media(prefers-reduced-motion:reduce) { .launch-ring { animation:none; } }
+    </style>
+    <script>
+      try {
+        const choice = localStorage.getItem("namma-saapadu-theme");
+        if (choice === "dark" || choice === "light") document.documentElement.dataset.theme = choice;
+      } catch {}
+    </script>
   </head>
   <body>
+    <div id="launch-screen">
+      <div>
+        <span class="launch-mark" aria-hidden="true">N</span>
+        <strong>Namma Saapadu</strong>
+        <div class="launch-progress" id="launch-progress" role="status"><span class="launch-ring" aria-hidden="true"></span><span id="launch-label">Loading…</span></div>
+        <div id="launch-recovery" hidden><p role="alert" id="launch-error">Namma Saapadu couldn’t start.</p><button type="button" id="launch-reload">Reload</button></div>
+        <noscript><style>#launch-progress{display:none}</style><p>Enable JavaScript to open Namma Saapadu.</p></noscript>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const labels = {
+          en:["Loading…","Namma Saapadu couldn’t start.","Reload"],
+          ta:["ஏற்றுகிறது…","நம்ம சாப்பாடு தொடங்கவில்லை.","மீண்டும் ஏற்று"],
+          hi:["लोड हो रहा है…","नम्मा सापाडु शुरू नहीं हो सका।","फिर लोड करें"],
+          te:["లోడ్ అవుతోంది…","నమ్మ సాపాడు ప్రారంభం కాలేదు.","మళ్లీ లోడ్ చేయండి"],
+          ml:["ലോഡ് ചെയ്യുന്നു…","നമ്മ സാപ്പാട് ആരംഭിക്കാനായില്ല.","വീണ്ടും ലോഡ് ചെയ്യുക"],
+          kn:["ಲೋಡ್ ಆಗುತ್ತಿದೆ…","ನಮ್ಮ ಸಾಪಾಡು ಪ್ರಾರಂಭವಾಗಲಿಲ್ಲ.","ಮತ್ತೆ ಲೋಡ್ ಮಾಡಿ"],
+          bn:["লোড হচ্ছে…","নাম্মা সাপাডু চালু হয়নি।","আবার লোড করুন"],
+          mr:["लोड होत आहे…","नम्मा सापाडू सुरू होऊ शकले नाही.","पुन्हा लोड करा"],
+          gu:["લોડ થઈ રહ્યું છે…","નમ્મા સાપાડુ શરૂ થઈ શક્યું નહીં.","ફરી લોડ કરો"]
+        };
+        let saved;
+        try { saved = localStorage.getItem("namma-saapadu-language"); } catch {}
+        const code = [saved, ...(navigator.languages || [navigator.language]).map(lang => lang?.toLowerCase().split("-")[0])].find(lang => Object.hasOwn(labels, lang)) || "en";
+        document.documentElement.lang = code;
+        const [loading, error, reload] = labels[code];
+        document.getElementById("launch-label").textContent = loading;
+        const button = document.getElementById("launch-reload");
+        button.textContent = reload;
+        button.addEventListener("click", () => location.reload());
+        setTimeout(() => {
+          const active = document.getElementById("launch-screen");
+          if (!active) return;
+          document.getElementById("launch-error").textContent = error;
+          document.getElementById("launch-progress").hidden = true;
+          document.getElementById("launch-recovery").hidden = false;
+        }, 10000);
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

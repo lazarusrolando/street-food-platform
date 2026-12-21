@@ -1,0 +1,50 @@
+.google-map-discovery,.google-map-vendor,.google-map-trip{display:grid;gap:.65rem;align-content:start;min-width:0}
+.google-map-frame{width:100%;height:270px;border:0;border-radius:12px;background:#eef2e9}
+.google-map-discovery .google-map-frame{height:clamp(270px,55vh,460px)}
+.google-map-controls,.google-map-shop-list,.google-map-shop-list li{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.google-map-shop-list{list-style:none;padding:0;margin:0}
+.google-map-controls button[aria-pressed=true],.google-map-shop-list button[aria-pressed=true]{background:#315641;color:#fffaf3}
+.google-map-shop-list li{min-width:0;border:1px solid #d9cbbb;border-radius:10px;padding:.25rem;overflow-wrap:anywhere}
+.google-map-switch{position:relative;min-width:0}
+.google-map-js[data-ready=false]{position:absolute;visibility:hidden;pointer-events:none;inset:0}
+
+.customer-tracking-action { margin-block: .75rem; min-width: 0; }
+.customer-tracking-action .customer-track-button { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 700; }
+.customer-tracking-action .customer-track-button svg { width: 1.125rem; height: 1.125rem; }
+
+/* Keep both Google renderers in the same fixed-height tracking viewport. */
+.google-map-trip { grid-template-columns: minmax(0, 1fr); width: 100%; }
+.delivery-map-viewport {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  height: 260px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #eef2e9;
+}
+.delivery-map-viewport > .google-map-switch,
+.delivery-map-viewport .google-map-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+}
+.order-modal .order-history { min-width: 0; overflow-x: hidden; }
+.order-modal .order-history-card { min-width: 0; max-width: 100%; }
+
+:root[data-theme=dark] :is(.google-map-frame,.delivery-map-viewport,.shop-map-preview) {
+  background: #26221f;
+  color-scheme: dark;
+}
+:root[data-theme=dark] :is(.google-map-controls,.google-map-shop-list) button[aria-pressed=true] {
+  color: #f3fff6;
+  background: #3e6351;
+  border-color: #88ad97;
+}
+:root[data-theme=dark] .google-map-shop-list li { border-color: var(--line); background: var(--dark-raised); }
+:root[data-theme=dark] .google-map-trip>small { color: var(--muted); }

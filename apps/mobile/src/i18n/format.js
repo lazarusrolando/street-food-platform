@@ -1,0 +1,12 @@
+export const localeOf = language => language + "-IN";
+export const amount = (language, value) => Number(value).toLocaleString(localeOf(language), { maximumFractionDigits: 2 });
+export const money = (language, value) => Number(value).toLocaleString(localeOf(language), { style:"currency", currency:"INR", maximumFractionDigits:2, minimumFractionDigits:0 });
+export const orderState = (t,s) => t(["placed","accepted","preparing","ready","completed","rejected","cancelled"].includes(s) ? s : "status");
+export const vendorState = (t,s) => t(["open","closed","temporarily_closed","sold_out"].includes(s) ? s : "status");
+const types = {cart:"vendor_cart",stall:"vendor_stall",food_truck:"vendor_truck",shop:"shop",dhaba:"vendor_dhaba",mess:"vendor_mess",tiffin:"vendor_tiffin",temporary:"vendor_temporary"};
+export const vendorType = (t,k) => t(types[k] ?? "vendor_other");
+export const verified = (t,s) => t(["unverified","community_added","community_verified","platform_verified"].includes(s) ? s : "verification_level");
+export const deliveryType = (t,s) => t(s === "delivery" ? "delivery" : "pickup");
+export const orderPayment = (t,s) => t(s === "cash_on_delivery" ? "cash_on_delivery" : "pay_at_vendor");
+export const dateText = (language,v) => new Date(v).toLocaleString(localeOf(language));
+export const timeText = (language,v) => new Date(v).toLocaleTimeString(localeOf(language));

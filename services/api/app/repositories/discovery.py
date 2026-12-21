@@ -285,60 +285,63 @@ def get_hot_now(
     longitude: Optional[float] = None,
     radius_meters: int = 5000,
     limit: int = 20,
+    stale_minutes: int = 30,
 ) -> list[dict]:
-    """
-    Get trending dishes from the latest snapshot.
-    Uses the materialized view `latest_dish_trending` which is updated by a background worker.
-    """
+    """Rank available dishes by real recent orders, without requiring a worker."""
     from app.repositories.locations import _distance_meters
 
-    # Build WHERE clause for location filtering
-    location_where = ""
-    params = []
-    if latitude is not None and longitude is not None:
-        # Bounding box filter (approximate, then exact distance in Python)
-        lat_delta = radius_meters / 111000.0
-        lon_delta = radius_meters / (111000.0 * max(0.1, abs(latitude)))
-        location_where = "WHERE dts.latitude BETWEEN %s AND %s AND dts.longitude BETWEEN %s AND %s"
-        params = [latitude - lat_delta, latitude + lat_delta, longitude - lon_delta, longitude + lon_delta]
+    rows = connection.execute(
+        """
+        WITH recent AS (
+            SELECT o.vendor_id, oi.menu_item_id, COUNT(DISTINCT o.id) AS order_count_2h,
+                   COUNT(DISTINCT CASE WHEN datetime(o.created_at) >= datetime('now', '-30 minutes')
+                                       THEN o.id END) AS order_count_30m
+            FROM orders o JOIN order_items oi ON oi.order_id = o.id
+            WHERE datetime(o.created_at) >= datetime('now', '-2 hours')
+              AND datetime(o.created_at) <= CURRENT_TIMESTAMP
+              AND o.status NOT IN ('cancelled', 'rejected')
+            GROUP BY o.vendor_id, oi.menu_item_id
+        )
+        SELECT v.id AS vendor_id, v.name AS vendor_name, v.vendor_type,
+               i.id AS menu_item_id, i.name AS item_name, i.price AS item_price,
+               i.currency AS item_currency, i.is_vegetarian AS item_is_vegetarian,
+               i.spice_level AS item_spice_level, i.prep_time_minutes AS item_prep_time_minutes,
+               r.order_count_30m, r.order_count_2h,
+               l.latitude, l.longitude, l.location_type, l.label AS location_label,
+               CURRENT_TIMESTAMP AS snapshot_at
+        FROM recent r JOIN vendors v ON v.id = r.vendor_id AND v.is_active
+        JOIN menu_items i ON i.id = r.menu_item_id AND i.vendor_id = v.id AND i.is_available
+        LEFT JOIN vendor_locations l ON l.id = (
+            SELECT vl.id FROM vendor_locations vl
+            WHERE vl.vendor_id = v.id AND vl.is_active
+              AND (vl.location_type = 'fixed' OR (
+                  vl.location_type = 'live' AND datetime(vl.expires_at) > CURRENT_TIMESTAMP
+                  AND datetime(vl.recorded_at) >= datetime('now', '-' || %s || ' minutes')
+              ))
+            ORDER BY (vl.location_type = 'live') DESC, vl.recorded_at DESC, vl.id
+            LIMIT 1
+        )
+        """,
+        (stale_minutes,),
+    ).fetchall()
 
-    query = f"""
-        SELECT
-            dts.vendor_id,
-            dts.menu_item_id,
-            dts.vendor_name,
-            dts.vendor_type,
-            dts.item_name,
-            dts.item_price,
-            dts.item_currency,
-            dts.item_is_vegetarian,
-            dts.item_spice_level,
-            dts.item_prep_time_minutes,
-            dts.order_count_30m,
-            dts.order_count_2h,
-            dts.latitude,
-            dts.longitude,
-            dts.location_type,
-            dts.location_label,
-            dts.snapshot_at
-        FROM latest_dish_trending dts
-        {location_where}
-        ORDER BY dts.order_count_30m DESC, dts.order_count_2h DESC, dts.snapshot_at DESC
-        LIMIT %s
-    """
-    params.append(limit)
-    rows = connection.execute(query, tuple(params)).fetchall()
-
+    located = latitude is not None and longitude is not None
     results = []
     for row in rows:
         item = dict(row)
-        item["distance_meters"] = (
-            _distance_meters(latitude, longitude, item["latitude"], item["longitude"])
-            if latitude is not None and item["latitude"] is not None else None
-        )
-        results.append(item)
-
-    # Sort by distance if location provided, otherwise by trending score
-    if latitude is not None:
-        results.sort(key=lambda x: (x["distance_meters"] is None, x["distance_meters"] or float("inf")))
-    return results
+        distance = None
+        if located:
+            if item["latitude"] is None or item["longitude"] is None:
+                continue
+            distance = _distance_meters(latitude, longitude, item["latitude"], item["longitude"])
+            if distance > radius_meters:
+                continue
+        results.append({**item, "distance_meters": distance})
+    return sorted(
+        results,
+        key=lambda item: (
+            -item["order_count_30m"], -item["order_count_2h"],
+            item["distance_meters"] if item["distance_meters"] is not None else float("inf"),
+            item["menu_item_id"],
+        ),
+    )[:limit]

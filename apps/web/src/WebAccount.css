@@ -1,0 +1,10 @@
+.web-profile{width:min(94vw,560px);max-height:85vh;overflow:auto;padding:22px;border:1px solid #ddd1c4;border-radius:20px;color:#263630;background:#fffaf3}
+.web-profile::backdrop{background:#23342c80}
+.web-profile header,.web-profile nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.web-profile h2{margin:0}.web-profile form,.web-profile fieldset{display:grid;gap:10px;margin:12px 0}
+.web-profile label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.web-profile input:not([type=checkbox]),.web-profile button{border:1px solid #dbcbbb;border-radius:10px;padding:9px 12px;color:inherit;background:#fffdf8;font:inherit}
+.web-profile button{cursor:pointer}.web-profile button[aria-pressed=true]{background:#fbe2d3}.web-profile button:disabled{opacity:.6;cursor:default}
+.web-profile button:focus-visible,.web-profile input:focus-visible{outline:2px solid #b65028;outline-offset:2px}
+.web-profile ul{display:grid;gap:6px;list-style:none;padding:0}
+.web-profile li button{display:grid;gap:3px;width:100%;text-align:start}.web-profile li[data-unread=true] button{background:#fbe2d3}

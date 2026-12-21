@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlite3 import Connection
@@ -112,7 +112,7 @@ def update_user_active(
     user: dict = Depends(get_current_user),
 ) -> dict:
     _require_admin(user)
-    if user_id == user["id"] and not payload.is_active:
+    if str(user_id) == str(user["id"]) and not payload.is_active:
         raise HTTPException(status_code=409, detail={"code": "CANNOT_DISABLE_SELF", "message": "You cannot disable the account you are using"})
     with db.transaction():
         row = repository.set_user_active(db, user_id, payload.is_active, user["id"])

@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 VendorType = Literal["cart", "stall", "dhaba", "mess", "tiffin", "food_truck", "shop", "temporary"]
+VendorUserRole = Literal["owner", "manager", "staff"]
 
 
 class VendorCreate(BaseModel):
@@ -60,11 +61,44 @@ class VendorResponse(BaseModel):
     currency: str
     status: str
     status_updated_at: datetime | None
+    membership_role: VendorUserRole | None = None
     delivery_enabled: bool = False
     delivery_fee: float = 0
     delivery_radius_m: int = 3000
     created_at: datetime
     updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Vendor User (Account) Management Schemas
+class VendorUserCreate(BaseModel):
+    user_id: UUID
+    role: VendorUserRole = "staff"
+
+
+class VendorUserUpdate(BaseModel):
+    role: VendorUserRole
+
+
+class VendorUserResponse(BaseModel):
+    vendor_id: UUID
+    user_id: UUID
+    role: VendorUserRole
+    user_display_name: str | None = None
+    user_email: str | None = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class VendorUserListResponse(BaseModel):
+    vendor_id: UUID
+    user_id: UUID
+    role: VendorUserRole
+    display_name: str
+    email: str
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 

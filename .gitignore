@@ -30,3 +30,11 @@ tools/
 .expo.log
 .expo.err.log
 streetfood-smoke-test.db*
+
+# Local browser Maps configuration
+/apps/web/.env.development.local
+/apps/web/.env.local
+/apps/admin/.env.local
+/apps/mobile/.env.local
+/.admin*.log
+/.mobile*.log

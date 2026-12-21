@@ -1,5 +1,8 @@
+import {useLanguage,enumLabel} from "./i18n";
 import { useEffect, useMemo, useState } from "react";
 import { API_BASE_URL } from "./apiBaseUrl";
+import "./HotNowFeed.css";
+import NavIcon from "./NavIcon";
 const API = API_BASE_URL;
 
 const dishEmojis = [
@@ -14,32 +17,29 @@ function pickEmoji(name, isVeg) {
   return pool[hash % pool.length]?.emoji || "🍽️";
 }
 
-function formatCount(n) {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return String(n);
+function formatCount(n, locale) {
+  return Number(n).toLocaleString(locale,{notation:"compact",maximumFractionDigits:1});
 }
 
-function TrendingCard({ dish, position, index, onOrder }) {
+function TrendingCard({ dish, index, onOrder }) {
+    const {t, locale} = useLanguage();
   const emoji = pickEmoji(dish.item_name, dish.item_is_vegetarian);
   const dist = dish.distance_meters != null
     ? dish.distance_meters < 1000
-      ? `${Math.round(dish.distance_meters)} m`
-      : `${(dish.distance_meters / 1000).toFixed(1)} km`
+      ? t("m_away",{distance:Math.round(dish.distance_meters).toLocaleString(locale)})
+      : t("km_away",{distance:(dish.distance_meters/1000).toLocaleString(locale,{maximumFractionDigits:1})})
     : "—";
 
   return (
-    <article
-      className="trending-card"
-      style={{ animationDelay: `${index * 60}ms` }}
-    >
+    <article className="trending-card" role="listitem">
       <div className="trending-rank">#{index + 1}</div>
 
       <div className="trending-media" aria-hidden="true">
         <span className="trending-emoji">{emoji}</span>
         <span className="trending-ring" />
         <span className="trending-ring outer" />
-        {dish.item_is_vegetarian && <span className="veg-badge" aria-label="Vegetarian">veg</span>}
-        {dish.item_is_house_special && <span className="special-badge">★ Special</span>}
+        {dish.item_is_vegetarian && <span className="veg-badge" aria-label={t("vegetarian")}>{t("vegetarian")}</span>}
+        {dish.item_is_house_special && <span className="special-badge">{t("house_special")}</span>}
       </div>
 
       <div className="trending-info">
@@ -47,25 +47,25 @@ function TrendingCard({ dish, position, index, onOrder }) {
         <p className="trending-vendor">{dish.vendor_name}</p>
         <div className="trending-meta">
           <span className="trending-distance">📍 {dist}</span>
-          <span className="trending-type">{dish.vendor_type.replaceAll("_", " ")}</span>
+          <span className="trending-type">{dish.vendor_type ? enumLabel(t,dish.vendor_type) : t("vendor_profile")}</span>
         </div>
         <div className="trending-stats">
-          <span className="stat stat-30m" title="Orders in last 30 minutes">
-            <span className="stat-icon">🔥</span>
-            <span>{formatCount(dish.order_count_30m)}</span>
+          <span className="stat stat-30m" title={t("recent_activity")}>
+            <NavIcon name="trending" className="stat-icon"/>
+            <span>{formatCount(dish.order_count_30m,locale)} / {t("web_mins",{count:30})}</span>
           </span>
-          <span className="stat stat-2h" title="Orders in last 2 hours">
-            <span className="stat-icon">⏱</span>
-            <span>{formatCount(dish.order_count_2h)}</span>
+          <span className="stat stat-2h" title={t("recent_activity")}>
+            <NavIcon name="timer" className="stat-icon"/>
+            <span>{formatCount(dish.order_count_2h,locale)} / {t("web_hours",{count:2})}</span>
           </span>
           <span className="stat stat-price">
-            <span className="stat-icon">₹</span>
-            <span>{Number(dish.item_price).toFixed(0)}</span>
+            <NavIcon name="rupee" className="stat-icon"/>
+            <span>{Number(dish.item_price).toLocaleString(locale, { maximumFractionDigits: 2 })}</span>
           </span>
           {dish.item_prep_time_minutes && (
             <span className="stat stat-prep">
-              <span className="stat-icon">⏱</span>
-              <span>{dish.item_prep_time_minutes} min</span>
+              <NavIcon name="timer" className="stat-icon"/>
+              <span>{t("web_mins",{count:dish.item_prep_time_minutes})}</span>
             </span>
           )}
         </div>
@@ -74,50 +74,56 @@ function TrendingCard({ dish, position, index, onOrder }) {
       <button
         className="trending-order-btn"
         onClick={() => onOrder(dish)}
-        aria-label={`Order ${dish.item_name} from ${dish.vendor_name}`}
+        aria-label={t("order_now") + ": " + dish.item_name}
       >
-        <span>Order now</span>
-        <span className="btn-arrow">→</span>
+        <span>{t("order_now")}</span>
+        <NavIcon name="arrow" className="btn-arrow"/>
       </button>
     </article>
   );
 }
 
-export default function HotNowFeed({ position, onVendorSelect }) {
+export default function HotNowFeed({ position, onVendorSelect, onLocate, onChooseLocation }) {
+    const {t, message} = useLanguage();
   const [dishes, setDishes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const fetchHotNow = useCallback(async () => {
+  useEffect(() => {
     if (!position) {
       setDishes([]);
+      setError("");
       setLoading(false);
       return;
     }
+    const controller = new AbortController();
     setLoading(true);
     setError("");
-    try {
-      const params = new URLSearchParams({
-        latitude: String(position.latitude),
-        longitude: String(position.longitude),
-        radius_meters: "5000",
-        limit: "15",
-      });
-      const res = await fetch(`${API}/discovery/hot-now?${params}`);
-      if (!res.ok) throw new Error("Couldn't load trending dishes");
-      const data = await res.json();
-      setDishes(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    const params = new URLSearchParams({
+      latitude: String(position.latitude),
+      longitude: String(position.longitude),
+      radius_meters: "5000",
+      limit: "15",
+    });
+    async function fetchHotNow() {
+      try {
+        const res = await fetch(API + "/discovery/hot-now?" + params, { signal: controller.signal });
+        if (!res.ok) throw new Error("Couldn't load trending dishes");
+        const data = await res.json();
+        if (!controller.signal.aborted) setDishes(data);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setDishes([]);
+          setError(err.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     }
-  }, [position]);
-
-  useEffect(() => {
-    fetchHotNow();
-  }, [fetchHotNow, refreshKey]);
+    void fetchHotNow();
+    return () => controller.abort();
+  }, [position, refreshKey]);
 
   // Auto-refresh every 60 seconds
   useEffect(() => {
@@ -142,29 +148,31 @@ export default function HotNowFeed({ position, onVendorSelect }) {
 
   if (!position) {
     return (
-      <section className="hot-now-section" aria-label="Trending now">
+      <section className="hot-now-section" aria-label={t("hot_now")}>
         <div className="hot-now-empty">
           <div className="empty-icon">🔥</div>
-          <h3>Trending dishes near you</h3>
-          <p>Share your location to see what's hot right now</p>
+          <h3>{t("trending_dishes")}</h3>
+          <p>{t("choose_location")}</p>
+          <button type="button" onClick={onLocate}>{t("use_current_location")}</button>
+          <button type="button" onClick={onChooseLocation}>{t("enter_coords")}</button>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="hot-now-section" aria-label="Trending now">
+    <section className="hot-now-section" aria-label={t("hot_now")}>
       <div className="hot-now-header">
         <div className="hot-now-title-row">
-          <span className="hot-now-badge">🔥 Hot Now</span>
-          <h2>Trending dishes around you</h2>
+          <span className="hot-now-badge">{t("hot_now")}</span>
+          <h2>{t("trending_dishes")}</h2>
         </div>
         <div className="hot-now-controls">
           <span className="live-indicator" aria-live="polite">
             <span className="pulse-dot" />
-            Live
+            {t("live_now")}
           </span>
-          <button className="refresh-btn" onClick={() => setRefreshKey(k => k + 1)} aria-label="Refresh trending">
+          <button className="refresh-btn" onClick={() => setRefreshKey(k => k + 1)} aria-label={t("refresh")}>
             ↻
           </button>
         </div>
@@ -172,14 +180,14 @@ export default function HotNowFeed({ position, onVendorSelect }) {
 
       {error && (
         <div className="hot-now-error">
-          <span>!</span>
-          <p>{error}</p>
-          <button onClick={() => setRefreshKey(k => k + 1)}>Retry</button>
+          <NavIcon name="warning"/>
+          <p>{message(error)}</p>
+          <button onClick={() => setRefreshKey(k => k + 1)}>{t("retry")}</button>
         </div>
       )}
 
-      {loading ? (
-        <div className="hot-now-skeleton" aria-label="Loading trending dishes">
+      {error ? null : loading ? (
+        <div className="hot-now-skeleton" aria-label={t("loading")}>
           {[0, 1, 2, 3].map(i => (
             <div key={i} className="trending-skeleton">
               <div className="skel-rank" />
@@ -199,9 +207,9 @@ export default function HotNowFeed({ position, onVendorSelect }) {
       ) : sortedDishes.length === 0 ? (
         <div className="hot-now-empty">
           <div className="empty-icon">🍲</div>
-          <h3>It's quiet right now</h3>
-          <p>No trending dishes in this area. Check back soon!</p>
-          <button onClick={() => setRefreshKey(k => k + 1)}>Refresh</button>
+          <h3>{t("no_data")}</h3>
+          <p>{t("web_trending_empty")}</p>
+          <button onClick={() => setRefreshKey(k => k + 1)}>{t("refresh")}</button>
         </div>
       ) : (
         <div className="hot-now-grid" role="list">
@@ -209,7 +217,6 @@ export default function HotNowFeed({ position, onVendorSelect }) {
             <TrendingCard
               key={`${dish.vendor_id}-${dish.menu_item_id}`}
               dish={dish}
-              position={position}
               index={idx}
               onOrder={onVendorSelect}
             />

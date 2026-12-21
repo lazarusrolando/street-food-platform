@@ -1,4 +1,4 @@
-﻿from functools import lru_cache
+from functools import lru_cache
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,9 +10,10 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     database_url: str = "sqlite:///streetfood.db"
     redis_url: str = "redis://localhost:6379/0"
-    cors_origins: str = "http://localhost:3000,http://localhost:8081,http://localhost:5173"
+    cors_origins: str = "http://localhost:3000,http://localhost:8081,http://localhost:5173,http://192.168.1.18:5173,http://192.168.1.18:5174,http://192.168.1.18:5175,http://192.168.1.18:8081"
     location_stale_after_minutes: int = 30
     expo_push_access_token: SecretStr | None = None
+    google_routes_api_key: SecretStr | None = None
     jwt_secret: SecretStr
     access_token_minutes: int = Field(default=15, gt=0, le=60)
     refresh_token_days: int = Field(default=30, gt=0, le=90)

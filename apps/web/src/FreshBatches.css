@@ -1,0 +1,7 @@
+.fresh-batches{display:grid;gap:.55rem;border:1px solid var(--line);border-radius:10px;padding:.7rem;margin-block:.7rem;background:var(--paper);color:var(--ink);font-size:.8125rem;overflow-wrap:anywhere}
+.fresh-batches :is(h3,h4,p){margin:0}
+.fresh-batches ul{display:grid;gap:.4rem;margin:0;padding:0;list-style:none}
+.fresh-batches li,.fresh-batch-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.fresh-batches li{justify-content:space-between;padding-block:.35rem;border-bottom:1px solid var(--line)}
+.fresh-batches .share-button{flex:0 1 auto;justify-self:start;color:var(--ink);font:inherit}
+.fresh-batches select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:7px;min-height:36px;padding:.3rem;min-width:0;max-width:100%}

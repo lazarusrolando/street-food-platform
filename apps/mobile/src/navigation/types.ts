@@ -1,9 +1,13 @@
 export type RootStackParamList = {
   Tabs: undefined;
+  FoodTrail: { latitude: number; longitude: number; area: string };
   Vendor: { vendorId: string; name?: string };
   Login: undefined;
   Register: undefined;
-  VendorDashboard: undefined;
+  AccountSettings: undefined;
+  AdminDashboard: undefined;
+  Moderation: undefined;
+  DriverDeliveries: undefined;
   CreateVendor: undefined;
   VendorMenu: { vendorId: string; name: string };
   VendorSchedule: { vendorId: string; name: string };

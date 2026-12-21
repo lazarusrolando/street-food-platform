@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 from datetime import datetime
 
 from sqlite3 import Connection
@@ -78,8 +78,8 @@ def delete_user_account(connection: Connection, user_id: uuid.UUID) -> None:
         )
         connection.execute(
             f"""
-            DELETE FROM vendor_locations l WHERE l.vendor_id IN ({vendor_placeholders}) AND l.location_type = 'live'
-              AND NOT EXISTS (SELECT 1 FROM vendors v WHERE v.id = l.vendor_id AND v.is_active = TRUE)
+            DELETE FROM vendor_locations WHERE vendor_id IN ({vendor_placeholders}) AND location_type = 'live'
+              AND NOT EXISTS (SELECT 1 FROM vendors v WHERE v.id = vendor_locations.vendor_id AND v.is_active = TRUE)
             """,
             tuple(vendor_ids),
         )

@@ -11,11 +11,24 @@ export const languages = [
 ] as const;
 const dictionaries = { en, ta, hi, te, ml, kn, bn, mr, gu };
 export type Language = keyof typeof dictionaries;
-type Key = keyof typeof en;
-type State = { language: Language; ready: boolean; restore: () => Promise<void>; setLanguage: (language: Language) => Promise<void>; t: (key: Key) => string };
-export const useLanguage = create<State>((set, get) => ({
-  language: "en", ready: false,
-  restore: async () => { const saved = await AsyncStorage.getItem("preferred_language"); set({ language: languages.some((l) => l.code === saved) ? saved as Language : "en", ready: true }); },
-  setLanguage: async (language) => { await AsyncStorage.setItem("preferred_language", language); set({ language }); },
-  t: (key) => dictionaries[get().language][key] || en[key],
+export type Key = keyof typeof en;
+type Values = Record<string, string | number>;
+type State = { language: Language; ready: boolean; restore: (signal?: AbortSignal) => Promise<void>; setLanguage: (language: Language) => Promise<void>; t: (key: Key, values?: Values) => string };
+export function translate(language: Language): State["t"] {
+  return (key, values = {}) => (dictionaries[language][key] || en[key] || String(key))
+    .replace(/\{\{(\w+)\}\}/g, (token, name: string) => String(values[name] ?? token));
+}
+export const useLanguage = create<State>((set) => ({
+  language: "en", ready: false, t: translate("en"),
+  restore: async (signal) => {
+    let saved: string | null = null;
+    try { saved = await AsyncStorage.getItem("preferred_language"); } catch {}
+    if (signal?.aborted || useLanguage.getState().ready) return;
+    const language = languages.some((entry) => entry.code === saved) ? saved as Language : "en";
+    set({ language, t: translate(language), ready: true });
+  },
+  setLanguage: async (language) => {
+    set({ language, t: translate(language), ready: true });
+    try { await AsyncStorage.setItem("preferred_language", language); } catch {}
+  },
 }));
