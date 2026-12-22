@@ -280,3 +280,7 @@ Located in `apps/mobile/src/i18n/`:
 4. The driver can pause sharing or mark the order delivered. The app only requests foreground location. Keep it in front while tracking; switching to navigation or locking the phone can pause updates. Stale points are hidden after 75 seconds and the stored point is cleared when sharing stops or the order ends.
 
 The Android discovery map opens in 2D without a Google Maps key, and optionally offers the Google map view. Development raster tiles come from OpenStreetMap. Use a suitable tile provider for production and HTTPS for all customer and driver traffic. Do not expose the local HTTP test server to the internet.
+
+## License
+
+This project is licensed under the Apache License, Version 2.0. See the [LICENSE](./LICENSE) file for the full text.
